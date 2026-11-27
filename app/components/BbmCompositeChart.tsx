@@ -61,6 +61,25 @@ interface TooltipPayloadEntry {
   value: number;
   color: string;
   dataKey: string;
+  payload?: {
+    productsByModa?: Record<string, Record<string, number>>;
+  };
+}
+
+const PRODUCT_COLORS = [
+  "#2563eb",
+  "#7c3aed",
+  "#0891b2",
+  "#ca8a04",
+  "#dc2626",
+  "#4f46e5",
+  "#059669",
+];
+
+function formatVolume(value: number): string {
+  return value.toLocaleString("id-ID", {
+    maximumFractionDigits: 2,
+  });
 }
 
 function CustomTooltip({
@@ -82,45 +101,102 @@ function CustomTooltip({
     const value = Number(entry.value);
     return Number.isFinite(value) ? total + value : total;
   }, 0);
+  const productsByModa = payload.find((entry) => entry.payload?.productsByModa)
+    ?.payload?.productsByModa;
+  const productTotals = Object.entries(productsByModa || {}).reduce<
+    Record<string, number>
+  >((totals, [, products]) => {
+    Object.entries(products).forEach(([product, value]) => {
+      const numericValue = Number(value);
+      if (Number.isFinite(numericValue)) {
+        totals[product] = (totals[product] || 0) + numericValue;
+      }
+    });
+    return totals;
+  }, {});
+  const products = Object.entries(productTotals)
+    .filter(([, value]) => value !== 0)
+    .sort(([productA], [productB]) => productA.localeCompare(productB));
   const cumulativeEntry = payload.find((p) => p.dataKey === "cumulative");
   const nominationEntry = payload.find((p) => p.dataKey === "nomination");
 
   return (
-    <div className="bg-white/95 backdrop-blur rounded-lg shadow-lg border border-gray-200 px-4 py-3 text-sm">
-      <p className="font-semibold text-gray-900 mb-2 border-b border-gray-100 pb-1.5">
+    <div className="w-[360px] max-w-[calc(100vw-1rem)] bg-white/95 backdrop-blur rounded-lg shadow-lg border border-gray-200 px-3 py-2.5 text-xs">
+      <p className="font-semibold text-gray-900 mb-1.5 border-b border-gray-100 pb-1.5">
         {label}
       </p>
       <div className="space-y-1">
-        {bars.map((entry, idx) => (
-          <div key={idx} className="flex items-center justify-between gap-6">
-            <div className="flex items-center gap-2">
-              <span
-                className="w-2.5 h-2.5 rounded-sm"
-                style={{ backgroundColor: entry.color }}
-              />
-              <span className="text-gray-600">{entry.name}</span>
+        <div className="grid grid-cols-2 gap-2">
+          <div className="min-w-0">
+            <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+              Per Moda
+            </p>
+            <div className="space-y-1">
+              {bars.map((entry, idx) => (
+                <div
+                  key={entry.dataKey || idx}
+                  className="flex items-center justify-between gap-1.5"
+                >
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span
+                      className="h-2 w-2 shrink-0 rounded-sm"
+                      style={{ backgroundColor: entry.color }}
+                    />
+                    <span className="truncate text-gray-600">{entry.name}</span>
+                  </div>
+                  <span className="shrink-0 font-medium text-gray-900">
+                    {formatVolume(Number(entry.value) || 0)} KL
+                  </span>
+                </div>
+              ))}
             </div>
-            <span className="font-medium text-gray-900">
-              {entry.value?.toLocaleString("id-ID", {
-                maximumFractionDigits: 2,
-              })}{" "}
-              KL
-            </span>
           </div>
-        ))}
+
+          <div className="min-w-0 border-l border-gray-100 pl-2">
+            <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+              Per Produk
+            </p>
+            <div className="space-y-1">
+              {products.length > 0 ? (
+                products.map(([product, value], index) => (
+                  <div
+                    key={product}
+                    className="flex items-center justify-between gap-1.5"
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span
+                        className="h-2 w-2 shrink-0 rounded-sm"
+                        style={{
+                          backgroundColor:
+                            PRODUCT_COLORS[index % PRODUCT_COLORS.length],
+                        }}
+                      />
+                      <span className="truncate text-gray-600">{product}</span>
+                    </div>
+                    <span className="shrink-0 font-medium text-gray-900">
+                      {formatVolume(value)} KL
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <span className="text-[10px] text-gray-400">
+                  Data produk tidak tersedia
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
         {bars.length > 0 && (
-          <div className="flex items-center justify-between gap-6 pt-1.5 mt-1 border-t border-gray-100">
+          <div className="flex items-center justify-between gap-3 pt-1.5 mt-1.5 border-t border-gray-100">
             <span className="text-gray-700 font-semibold">Total Volume</span>
             <span className="font-bold text-gray-900">
-              {totalVolume.toLocaleString("id-ID", {
-                maximumFractionDigits: 2,
-              })}{" "}
-              KL
+              {formatVolume(totalVolume)} KL
             </span>
           </div>
         )}
         {cumulativeEntry && (
-          <div className="flex items-center justify-between gap-6 pt-1.5 border-t border-gray-100">
+          <div className="flex items-center justify-between gap-3 pt-1.5 border-t border-gray-100">
             <div className="flex items-center gap-2">
               <span className="w-4 h-0.5 rounded bg-[#ef4444]" />
               <span className="text-gray-600 font-medium">
@@ -137,7 +213,7 @@ function CustomTooltip({
         )}
         {nominationEntry && nominationEntry.value > 0 && (
           <>
-            <div className="flex items-center justify-between gap-6 pt-1 border-t border-gray-100">
+            <div className="flex items-center justify-between gap-3 pt-1 border-t border-gray-100">
               <div className="flex items-center gap-2">
                 <span
                   className="w-4 h-0.5 rounded bg-[#a855f7]"
