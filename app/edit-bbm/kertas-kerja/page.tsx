@@ -23,6 +23,7 @@ import {
   useKertasKerjaMaster,
   useKertasKerjaTemplates,
   useKertasKerjaRecords,
+  useKertasKerjaEditableSheetScope,
   type MasterGeneric,
 } from "@/hooks/service/kertas-kerja-api";
 import { usePrivilege } from "@/hooks/usePrivilege";
@@ -51,6 +52,8 @@ export default function KertasKerjaPage() {
     isError: templatesError,
   } = useKertasKerjaTemplates();
   const { refetch: refetchRecords } = useKertasKerjaRecords();
+  const { data: editableSheetScope, isLoading: editableSheetScopeLoading } =
+    useKertasKerjaEditableSheetScope();
 
   const router = useRouter();
   const { hasPrivilege } = usePrivilege();
@@ -58,6 +61,11 @@ export default function KertasKerjaPage() {
 
   const canRead = hasPrivilege("kertas_kerja_bbm", "READ");
   const canUpdate = hasPrivilege("kertas_kerja_bbm", "UPDATE");
+  const canUploadToAnySheet =
+    canUpdate &&
+    !editableSheetScopeLoading &&
+    (editableSheetScope?.allSheets === true ||
+      (editableSheetScope?.sheetNames.length ?? 0) > 0);
 
   const [isRegionDropdownOpen, setIsRegionDropdownOpen] = useState(false);
   const [regionSearch, setRegionSearch] = useState("");
@@ -255,26 +263,35 @@ export default function KertasKerjaPage() {
               {canUpdate && (
                 <button
                   onClick={() => setIsUploadOpen(true)}
-                  disabled={templatesLoading || templatesError}
+                  disabled={
+                    templatesLoading ||
+                    templatesError ||
+                    editableSheetScopeLoading ||
+                    !canUploadToAnySheet
+                  }
                   title={
-                    templatesLoading
-                      ? "Menunggu Master Kertas Kerja selesai dimuat"
+                    templatesLoading || editableSheetScopeLoading
+                      ? "Menunggu konfigurasi Kertas Kerja selesai dimuat"
                       : templatesError
                         ? "Master Kertas Kerja gagal dimuat. Muat ulang halaman."
-                        : undefined
+                        : !canUploadToAnySheet
+                          ? "Tidak ada sheet Kertas Kerja yang ditugaskan untuk diedit"
+                          : undefined
                   }
                   className="px-4 py-2 bg-primary text-white rounded-lg flex items-center gap-2 text-sm font-medium hover:brightness-90 transition-colors cursor-pointer shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {templatesLoading ? (
+                  {templatesLoading || editableSheetScopeLoading ? (
                     <Loader2 size={16} className="animate-spin" />
                   ) : (
                     <Upload size={16} />
                   )}
-                  {templatesLoading
-                    ? "Memuat Master Kertas Kerja..."
+                  {templatesLoading || editableSheetScopeLoading
+                    ? "Memuat Konfigurasi Kertas Kerja..."
                     : templatesError
                       ? "Master Kertas Kerja Gagal Dimuat"
-                      : "Upload Kertas Kerja Rakor BBM"}
+                      : !canUploadToAnySheet
+                        ? "Tidak Ada Sheet yang Dapat Diedit"
+                        : "Upload Kertas Kerja Rakor BBM"}
                 </button>
               )}
             </div>
@@ -725,6 +742,8 @@ export default function KertasKerjaPage() {
                 selectedPembangkit={effectiveSelectedPembangkit}
                 selectedYear={selectedYear}
                 canUpdate={canUpdate}
+                editableSheetScope={editableSheetScope}
+                isEditableSheetScopeLoading={editableSheetScopeLoading}
               />
             )}
             {activeTab === "ringkasan" && (
@@ -740,9 +759,10 @@ export default function KertasKerjaPage() {
         </div>
       </main>
 
-      {isUploadOpen && (
+      {isUploadOpen && editableSheetScope && canUploadToAnySheet && (
         <BulkUploadKertasKerjaModal
           templates={templates}
+          editableSheetScope={editableSheetScope}
           setOpenModal={setIsUploadOpen}
           onSuccess={() => refetchRecords()}
         />

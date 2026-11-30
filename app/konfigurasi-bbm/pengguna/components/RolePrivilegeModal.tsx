@@ -1,18 +1,23 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
-import { Loader2, MapPin, Shield, X, Save } from "lucide-react";
+import { Loader2, MapPin, Shield, X, Save, FileText } from "lucide-react";
 import {
   type Role,
   type PrivilegeMapping,
   useRoleResources,
   useRolePrivileges,
   useRoleBbmRegions,
+  useRoleKertasKerjaSheets,
   useUpdateRolePrivileges,
   useUpdateRoleBbmRegions,
+  useUpdateRoleKertasKerjaSheets,
 } from "@/hooks/service/user-api";
-import { useKertasKerjaMaster } from "@/hooks/service/kertas-kerja-api";
+import {
+  useKertasKerjaMaster,
+  useKertasKerjaTemplates,
+} from "@/hooks/service/kertas-kerja-api";
 
 interface RolePrivilegeModalProps {
   open: boolean;
@@ -39,10 +44,19 @@ export function RolePrivilegeModal({
     useRoleBbmRegions(role?.id || "", {
       enabled: !!role?.id && open,
     });
+  const { data: assignedSheets, isLoading: isLoadingAssignedSheets } =
+    useRoleKertasKerjaSheets(role?.id || "", {
+      enabled: !!role?.id && open,
+    });
   const { data: availableRegions = [], isLoading: isLoadingRegions } =
     useKertasKerjaMaster("master_region", "BBM", { enabled: open });
+  const { data: availableSheets = [], isLoading: isLoadingSheets } =
+    useKertasKerjaMaster("master_unit", "BBM", { enabled: open });
+  const { data: templates = [], isLoading: isLoadingTemplates } =
+    useKertasKerjaTemplates({ enabled: open });
   const updateMutation = useUpdateRolePrivileges();
   const updateRegionsMutation = useUpdateRoleBbmRegions();
+  const updateSheetsMutation = useUpdateRoleKertasKerjaSheets();
 
   // Local state for the checkbox matrix
   // Record<resource, Set<action>>
@@ -50,6 +64,7 @@ export function RolePrivilegeModal({
     {},
   );
   const [selectedRegionIds, setSelectedRegionIds] = useState<string[]>([]);
+  const [selectedSheetIds, setSelectedSheetIds] = useState<string[]>([]);
 
   // Sync incoming API data into local state
   useEffect(() => {
@@ -69,8 +84,59 @@ export function RolePrivilegeModal({
   }, [assignedRegions, open]);
 
   useEffect(() => {
+    setSelectedSheetIds((assignedSheets || []).map((sheet) => sheet.id));
+  }, [assignedSheets, open]);
+
+  useEffect(() => {
     setMounted(true);
   }, []);
+
+  const sheetGroups = useMemo(() => {
+    const normalizeName = (value: string) =>
+      value.trim().toLocaleLowerCase("id-ID");
+    const regionsBySheetName = new Map<string, Set<string>>();
+
+    templates.forEach((template) => {
+      if (template.is_active === false) return;
+      const sheetName = template.unit_name?.trim();
+      const regionName = template.site_region?.trim();
+      if (!sheetName || !regionName) return;
+
+      const key = normalizeName(sheetName);
+      const regions = regionsBySheetName.get(key) ?? new Set<string>();
+      regions.add(regionName);
+      regionsBySheetName.set(key, regions);
+    });
+
+    const groups = new Map<string, typeof availableSheets>();
+    availableSheets.forEach((sheet) => {
+      const regions = regionsBySheetName.get(normalizeName(sheet.name));
+      const groupNames = regions?.size
+        ? Array.from(regions)
+        : ["Belum Terpetakan"];
+
+      groupNames.forEach((regionName) => {
+        const sheets = groups.get(regionName) ?? [];
+        if (!sheets.some((item) => item.id === sheet.id)) {
+          sheets.push(sheet);
+        }
+        groups.set(regionName, sheets);
+      });
+    });
+
+    return Array.from(groups.entries())
+      .map(([regionName, sheets]) => ({
+        regionName,
+        sheets: [...sheets].sort((first, second) =>
+          first.name.localeCompare(second.name, "id"),
+        ),
+      }))
+      .sort((first, second) => {
+        if (first.regionName === "Belum Terpetakan") return 1;
+        if (second.regionName === "Belum Terpetakan") return -1;
+        return first.regionName.localeCompare(second.regionName, "id");
+      });
+  }, [availableSheets, templates]);
 
   if (!mounted || !open || !role) return null;
 
@@ -78,8 +144,14 @@ export function RolePrivilegeModal({
     isLoadingResources ||
     isLoadingPrivileges ||
     isLoadingAssignedRegions ||
-    isLoadingRegions;
-  const isSaving = updateMutation.isPending || updateRegionsMutation.isPending;
+    isLoadingAssignedSheets ||
+    isLoadingRegions ||
+    isLoadingSheets ||
+    isLoadingTemplates;
+  const isSaving =
+    updateMutation.isPending ||
+    updateRegionsMutation.isPending ||
+    updateSheetsMutation.isPending;
 
   const handleToggle = (resource: string, action: string) => {
     setPrivilegeMap((prev) => {
@@ -139,6 +211,24 @@ export function RolePrivilegeModal({
     );
   };
 
+  const toggleSheet = (unitId: string) => {
+    setSelectedSheetIds((current) =>
+      current.includes(unitId)
+        ? current.filter((id) => id !== unitId)
+        : [...current, unitId],
+    );
+  };
+
+  const toggleSheetGroup = (unitIds: string[]) => {
+    setSelectedSheetIds((current) => {
+      const allSelected = unitIds.every((id) => current.includes(id));
+      if (allSelected) {
+        return current.filter((id) => !unitIds.includes(id));
+      }
+      return Array.from(new Set([...current, ...unitIds]));
+    });
+  };
+
   const handleSave = async () => {
     if (!role.id) return;
 
@@ -167,6 +257,12 @@ export function RolePrivilegeModal({
           : updateRegionsMutation.mutateAsync({
               id: role.id,
               regionIds: selectedRegionIds,
+            }),
+        role.name === "SUPERADMIN"
+          ? Promise.resolve()
+          : updateSheetsMutation.mutateAsync({
+              id: role.id,
+              unitIds: selectedSheetIds,
             }),
       ]);
       onClose();
@@ -233,7 +329,9 @@ export function RolePrivilegeModal({
                 Memuat konfigurasi hak akses...
               </p>
             </div>
-          ) : updateMutation.isError || updateRegionsMutation.isError ? (
+          ) : updateMutation.isError ||
+            updateRegionsMutation.isError ||
+            updateSheetsMutation.isError ? (
             <div className="bg-red-50 text-red-700 p-4 rounded-lg text-sm">
               Gagal menyimpan perubahan. Silakan coba lagi.
             </div>
@@ -411,6 +509,120 @@ export function RolePrivilegeModal({
                     <p className="mt-2 text-xs font-medium text-amber-600">
                       Peran ini tidak akan memberikan akses ke region Kertas
                       Kerja BBM mana pun.
+                    </p>
+                  )}
+              </section>
+
+              <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <div>
+                    <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-900">
+                      <FileText size={17} className="text-primary" />
+                      Sheet Kertas Kerja BBM yang Dapat Diedit
+                    </h3>
+                    <p className="mt-1 text-xs text-gray-500">
+                      Sheet tetap terlihat pada Kertas Kerja, tetapi hanya sheet
+                      yang dipilih yang dapat diubah. Sheet dikelompokkan sesuai
+                      region template aktifnya.
+                    </p>
+                  </div>
+                  {role.name !== "SUPERADMIN" && availableSheets.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSelectedSheetIds(
+                          selectedSheetIds.length === availableSheets.length
+                            ? []
+                            : availableSheets.map((sheet) => sheet.id),
+                        )
+                      }
+                      className="shrink-0 text-xs font-semibold text-primary hover:underline"
+                    >
+                      {selectedSheetIds.length === availableSheets.length
+                        ? "Hapus semua"
+                        : "Pilih semua"}
+                    </button>
+                  )}
+                </div>
+
+                {role.name === "SUPERADMIN" ? (
+                  <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
+                    SUPERADMIN otomatis dapat mengedit seluruh sheet Kertas
+                    Kerja BBM.
+                  </div>
+                ) : availableSheets.length === 0 ? (
+                  <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-700">
+                    Master unit BBM belum tersedia.
+                  </div>
+                ) : (
+                  <div className="grid max-h-[32rem] grid-cols-1 gap-3 overflow-y-auto pr-1 lg:grid-cols-2">
+                    {sheetGroups.map(({ regionName, sheets }) => {
+                      const unitIds = sheets.map((sheet) => sheet.id);
+                      const selectedCount = unitIds.filter((id) =>
+                        selectedSheetIds.includes(id),
+                      ).length;
+                      const allSelected = selectedCount === unitIds.length;
+
+                      return (
+                        <div
+                          key={regionName}
+                          className="overflow-hidden rounded-xl border border-gray-200 bg-gray-50/60"
+                        >
+                          <div className="flex items-center justify-between gap-3 border-b border-gray-200 bg-white px-4 py-3">
+                            <div className="min-w-0">
+                              <h4 className="flex items-center gap-2 truncate text-sm font-semibold text-gray-900">
+                                <MapPin
+                                  size={15}
+                                  className={
+                                    regionName === "Belum Terpetakan"
+                                      ? "text-amber-500"
+                                      : "text-primary"
+                                  }
+                                />
+                                {regionName}
+                              </h4>
+                              <p className="mt-0.5 text-xs text-gray-500">
+                                {selectedCount} dari {sheets.length} sheet
+                                dipilih
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => toggleSheetGroup(unitIds)}
+                              className="shrink-0 text-xs font-semibold text-primary hover:underline"
+                            >
+                              {allSelected ? "Hapus semua" : "Pilih semua"}
+                            </button>
+                          </div>
+                          <div className="grid grid-cols-1 gap-1 p-3 sm:grid-cols-2">
+                            {sheets.map((sheet) => (
+                              <label
+                                key={`${regionName}-${sheet.id}`}
+                                className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-2 hover:bg-white"
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={selectedSheetIds.includes(sheet.id)}
+                                  onChange={() => toggleSheet(sheet.id)}
+                                  className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                                />
+                                <span className="truncate text-sm text-gray-700">
+                                  {sheet.name}
+                                </span>
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {role.name !== "SUPERADMIN" &&
+                  selectedSheetIds.length === 0 && (
+                    <p className="mt-2 text-xs font-medium text-amber-600">
+                      Peran ini tidak akan dapat mengedit sheet Kertas Kerja BBM
+                      mana pun.
                     </p>
                   )}
               </section>

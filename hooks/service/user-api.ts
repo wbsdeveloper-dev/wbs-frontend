@@ -117,6 +117,11 @@ export interface RoleBbmRegionScope {
   name: string;
 }
 
+export interface RoleKertasKerjaSheetScope {
+  id: string;
+  name: string;
+}
+
 export interface User {
   id: string;
   email: string;
@@ -192,6 +197,8 @@ export const userKeys = {
     [...userKeys.roles(), "privileges", id] as const,
   roleBbmRegions: (id: string) =>
     [...userKeys.roles(), "bbm-regions", id] as const,
+  roleKertasKerjaSheets: (id: string) =>
+    [...userKeys.roles(), "kertas-kerja-sheets", id] as const,
   users: (filters?: {
     page?: number;
     limit?: number;
@@ -286,6 +293,22 @@ export function updateRoleBbmRegions(id: string, regionIds: string[]) {
     method: "PUT",
     body: JSON.stringify({ regionIds }),
   });
+}
+
+export function getRoleKertasKerjaSheets(id: string) {
+  return userFetchData<RoleKertasKerjaSheetScope[]>(
+    `/roles/${id}/kertas-kerja-sheets`,
+  );
+}
+
+export function updateRoleKertasKerjaSheets(id: string, unitIds: string[]) {
+  return userFetchData<{ message: string }>(
+    `/roles/${id}/kertas-kerja-sheets`,
+    {
+      method: "PUT",
+      body: JSON.stringify({ unitIds }),
+    },
+  );
 }
 
 export function updateRolePrivileges(
@@ -392,6 +415,41 @@ export function useUpdateRoleBbmRegions(
       const variables = args[1];
       qc.invalidateQueries({
         queryKey: userKeys.roleBbmRegions(variables.id),
+      });
+      options?.onSuccess?.(...args);
+    },
+    ...options,
+  });
+}
+
+export function useRoleKertasKerjaSheets(
+  id: string,
+  options?: Partial<UseQueryOptions<RoleKertasKerjaSheetScope[]>>,
+) {
+  return useQuery({
+    queryKey: userKeys.roleKertasKerjaSheets(id),
+    queryFn: () => getRoleKertasKerjaSheets(id),
+    enabled: !!id,
+    ...options,
+  });
+}
+
+export function useUpdateRoleKertasKerjaSheets(
+  options?: Partial<
+    UseMutationOptions<
+      { message: string },
+      Error,
+      { id: string; unitIds: string[] }
+    >
+  >,
+) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, unitIds }) => updateRoleKertasKerjaSheets(id, unitIds),
+    onSuccess: (...args) => {
+      const variables = args[1];
+      qc.invalidateQueries({
+        queryKey: userKeys.roleKertasKerjaSheets(variables.id),
       });
       options?.onSuccess?.(...args);
     },

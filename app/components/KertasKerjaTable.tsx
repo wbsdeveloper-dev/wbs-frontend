@@ -31,6 +31,7 @@ import {
   useBulkUpsertKertasKerjaRecords,
   useKertasKerjaMaster,
   RecordKertasKerja,
+  type KertasKerjaEditableSheetScope,
 } from "@/hooks/service/kertas-kerja-api";
 import Modal from "./ui/Modal";
 import {
@@ -50,6 +51,8 @@ interface KertasKerjaTableProps {
   selectedUnitPelaksana?: string;
   selectedPembangkit?: string;
   canUpdate?: boolean;
+  editableSheetScope?: KertasKerjaEditableSheetScope;
+  isEditableSheetScopeLoading?: boolean;
 }
 
 type KertasKerjaModalState =
@@ -130,6 +133,8 @@ export default function KertasKerjaTable({
   selectedUnitPelaksana,
   selectedPembangkit,
   canUpdate = false,
+  editableSheetScope,
+  isEditableSheetScopeLoading = false,
 }: KertasKerjaTableProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [showInactive, setShowInactive] = useState(false);
@@ -203,6 +208,13 @@ export default function KertasKerjaTable({
   const displayedTemplates = activeUnitTab
     ? filteredTemplates.filter((t) => t.unit_name === activeUnitTab)
     : filteredTemplates;
+  const canEditActiveSheet =
+    canUpdate &&
+    !isEditableSheetScopeLoading &&
+    Boolean(
+      editableSheetScope?.allSheets ||
+      (activeUnitTab && editableSheetScope?.sheetNames.includes(activeUnitTab)),
+    );
 
   const isLoading = templatesLoading || recordsLoading;
   const isDirty = Object.keys(dirtyRecords).length > 0;
@@ -365,7 +377,7 @@ export default function KertasKerjaTable({
     field: keyof RecordKertasKerja,
     val: string,
   ) => {
-    if (!canUpdate) return;
+    if (!canEditActiveSheet) return;
 
     const key = `${templateId}_${month}`;
 
@@ -584,6 +596,8 @@ export default function KertasKerjaTable({
 
   const autoSyncLabel = (() => {
     if (!canUpdate) return "Mode baca saja — tanpa hak UPDATE";
+    if (isEditableSheetScopeLoading) return "Memuat akses edit sheet...";
+    if (!canEditActiveSheet) return "Mode baca saja — sheet tidak ditugaskan";
     if (!isOnline || autoSyncStatus === "offline") {
       return "Offline — perubahan tertunda";
     }
@@ -627,7 +641,7 @@ export default function KertasKerjaTable({
     event: React.KeyboardEvent<HTMLTableElement>,
   ) => {
     if (
-      !canUpdate ||
+      !canEditActiveSheet ||
       event.key !== "Enter" ||
       event.shiftKey ||
       event.nativeEvent.isComposing
@@ -726,7 +740,7 @@ export default function KertasKerjaTable({
       }`;
     };
 
-    const effectiveReadOnly = !canUpdate || readOnly;
+    const effectiveReadOnly = !canEditActiveSheet || readOnly;
     const [val, setVal] = useState(formatValue(defaultValue));
 
     useEffect(() => {
@@ -1831,12 +1845,14 @@ export default function KertasKerjaTable({
             role="status"
             aria-live="polite"
             title={
-              canUpdate
-                ? "Auto-save 3 detik setelah edit; auto-refresh setiap 5 detik saat tabel tidak sedang digunakan"
-                : "Seluruh data hanya dapat dilihat karena Anda tidak memiliki hak UPDATE"
+              !canUpdate
+                ? "Seluruh data hanya dapat dilihat karena Anda tidak memiliki hak UPDATE"
+                : !canEditActiveSheet
+                  ? "Sheet ini hanya dapat dilihat karena tidak ditugaskan ke peran Anda"
+                  : "Auto-save 3 detik setelah edit; auto-refresh setiap 5 detik saat tabel tidak sedang digunakan"
             }
             className={`flex items-center gap-1.5 rounded-md border px-3 py-2 text-xs font-semibold shadow-sm ${
-              !canUpdate
+              !canEditActiveSheet
                 ? "border-amber-200 bg-amber-50 text-amber-800"
                 : !isOnline || autoSyncStatus === "offline"
                   ? "border-amber-200 bg-amber-50 text-amber-700"
@@ -1847,7 +1863,7 @@ export default function KertasKerjaTable({
                       : "border-white/30 bg-white/15 text-white"
             }`}
           >
-            {!canUpdate ? (
+            {!canEditActiveSheet ? (
               <Lock size={15} aria-hidden="true" />
             ) : !isOnline || autoSyncStatus === "offline" ? (
               <CloudOff size={15} aria-hidden="true" />
@@ -1998,7 +2014,7 @@ export default function KertasKerjaTable({
           ref={tableRef}
           className="w-full border-collapse text-xs text-center min-w-max"
           onKeyDown={handleTableEnterNavigation}
-          aria-readonly={!canUpdate}
+          aria-readonly={!canEditActiveSheet}
         >
           <thead className="sticky top-0 z-30 shadow-sm">
             {/* Row 1 */}
@@ -2864,7 +2880,7 @@ export default function KertasKerjaTable({
                         <td className="border border-gray-200 p-1 text-center">
                           <select
                             aria-label={`Pola operasi ${template.site_name || template.id}`}
-                            aria-disabled={!canUpdate}
+                            aria-disabled={!canEditActiveSheet}
                             className="w-full min-w-[100px] px-1 py-1 text-xs font-medium border border-transparent hover:border-gray-300 focus:border-primary focus:ring-1 focus:ring-primary rounded outline-none transition-all bg-transparent focus:bg-white text-gray-900 disabled:cursor-default disabled:text-gray-700 disabled:hover:border-transparent"
                             value={
                               localRecords[
@@ -2882,7 +2898,7 @@ export default function KertasKerjaTable({
                                 );
                               });
                             }}
-                            disabled={!canUpdate}
+                            disabled={!canEditActiveSheet}
                           >
                             <option value="">-</option>
                             {polaOperasiList.map((pola) => (
@@ -2911,8 +2927,8 @@ export default function KertasKerjaTable({
                                   event.target.value,
                                 )
                               }
-                              disabled={!canUpdate}
-                              aria-disabled={!canUpdate}
+                              disabled={!canEditActiveSheet}
+                              aria-disabled={!canEditActiveSheet}
                               aria-label={`Keterangan ${template.site_name || template.id} ${m}`}
                               className="w-full min-w-[150px] rounded border border-transparent bg-transparent px-1 py-1 text-left text-xs font-medium text-gray-900 outline-none transition-all hover:border-gray-300 focus:border-primary focus:bg-white focus:ring-1 focus:ring-primary disabled:cursor-default disabled:text-gray-700"
                             >
@@ -3274,6 +3290,13 @@ export default function KertasKerjaTable({
         <div className="flex bg-gray-100 border-t border-gray-200 overflow-x-auto rounded-b-lg px-2 pt-2 gap-1 relative z-20">
           {availableUnits.map((unitName, idx) => {
             const isActive = activeUnitTab === unitName;
+            const isEditable =
+              canUpdate &&
+              !isEditableSheetScopeLoading &&
+              Boolean(
+                editableSheetScope?.allSheets ||
+                editableSheetScope?.sheetNames.includes(unitName),
+              );
             return (
               <button
                 key={unitName}
@@ -3297,6 +3320,13 @@ export default function KertasKerjaTable({
                   {String(idx + 1).padStart(2, "0")}
                 </span>
                 {unitName}
+                {!isEditable && (
+                  <Lock
+                    size={13}
+                    className="text-amber-600"
+                    aria-label="Sheet baca saja"
+                  />
+                )}
 
                 {/* Hides the bottom border of the container when active to create a seamless connection */}
                 {isActive && (

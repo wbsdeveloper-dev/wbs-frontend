@@ -20,6 +20,7 @@ import {
   useBulkUpsertKertasKerjaTemplates,
   useCreateKertasKerjaMaster,
   useKertasKerjaMaster,
+  type KertasKerjaEditableSheetScope,
   type MasterGeneric,
   type TemplateKertasKerja,
   type RecordKertasKerja,
@@ -68,6 +69,7 @@ import {
 
 type Props = {
   templates: TemplateKertasKerja[];
+  editableSheetScope: KertasKerjaEditableSheetScope;
   setOpenModal: (value: boolean) => void;
   onSuccess?: () => void;
 };
@@ -362,6 +364,7 @@ interface ParsedKertasKerjaRow {
 
 export default function BulkUploadKertasKerjaModal({
   templates,
+  editableSheetScope,
   setOpenModal,
   onSuccess,
 }: Props) {
@@ -405,6 +408,16 @@ export default function BulkUploadKertasKerjaModal({
   const { data: modas = [] } = useKertasKerjaMaster("master_moda");
   const plants = filterBbmReferences(dropdowns?.plants ?? []);
   const suppliers = filterBbmReferences(dropdowns?.suppliers ?? []);
+  const normalizedEditableSheetNames = new Set(
+    editableSheetScope.sheetNames.map((name) =>
+      canonicalKertasKerjaUnitName(name).toLocaleLowerCase("id-ID"),
+    ),
+  );
+  const canEditWorkbookSheet = (sheetName: string) =>
+    editableSheetScope.allSheets ||
+    normalizedEditableSheetNames.has(
+      canonicalKertasKerjaUnitName(sheetName).toLocaleLowerCase("id-ID"),
+    );
   const resolutionCounts: Record<UnmatchedResolutionAction, number> = {
     create: 0,
     pending: 0,
@@ -517,12 +530,17 @@ export default function BulkUploadKertasKerjaModal({
         const workbook = XLSX.read(data, { type: "array" });
         setSheetNames(workbook.SheetNames);
 
-        // Auto-select sheets starting with numbers (like "01. PNP", "02. PIP", etc.)
-        const defaultSheets = workbook.SheetNames.filter((name) =>
+        // Auto-select only assigned sheets, preferring numbered operational tabs.
+        const editableSheets = workbook.SheetNames.filter(canEditWorkbookSheet);
+        const defaultSheets = editableSheets.filter((name) =>
           /^\d+/.test(name),
         );
         setSelectedSheets(
-          defaultSheets.length > 0 ? defaultSheets : [workbook.SheetNames[0]],
+          defaultSheets.length > 0
+            ? defaultSheets
+            : editableSheets[0]
+              ? [editableSheets[0]]
+              : [],
         );
       } catch (err) {
         console.error("Gagal membaca daftar sheet:", err);
@@ -530,7 +548,7 @@ export default function BulkUploadKertasKerjaModal({
       }
     };
     reader.readAsArrayBuffer(file);
-  }, [file]);
+  }, [file, editableSheetScope]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
@@ -556,6 +574,7 @@ export default function BulkUploadKertasKerjaModal({
   };
 
   const handleSheetToggle = (sheet: string) => {
+    if (!canEditWorkbookSheet(sheet)) return;
     setSelectedSheets((prev) =>
       prev.includes(sheet) ? prev.filter((s) => s !== sheet) : [...prev, sheet],
     );
@@ -592,7 +611,18 @@ export default function BulkUploadKertasKerjaModal({
       return;
     }
     if (!file || selectedSheets.length === 0) {
-      setError("Pilih file dan minimal satu sheet untuk diunggah");
+      setError(
+        "Pilih file dan minimal satu sheet yang ditugaskan untuk diunggah",
+      );
+      return;
+    }
+    const unauthorizedSheets = selectedSheets.filter(
+      (sheetName) => !canEditWorkbookSheet(sheetName),
+    );
+    if (unauthorizedSheets.length > 0) {
+      setError(
+        `Anda tidak memiliki akses edit untuk sheet: ${unauthorizedSheets.join(", ")}`,
+      );
       return;
     }
 
@@ -1710,29 +1740,46 @@ export default function BulkUploadKertasKerjaModal({
                     Pilih Sheet (Unit) untuk di-upload
                   </h3>
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-h-60 overflow-y-auto pr-2 pb-2">
-                    {sheetNames.map((sheet) => (
-                      <label
-                        key={sheet}
-                        className={`
-                          flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all
-                          ${selectedSheets.includes(sheet) ? "border-primary bg-primary/5 shadow-sm ring-1 ring-primary/20" : "border-gray-200 hover:bg-gray-50 hover:border-gray-300"}
-                        `}
-                      >
-                        <div className="relative flex items-center justify-center">
-                          <input
-                            type="checkbox"
-                            checked={selectedSheets.includes(sheet)}
-                            onChange={() => handleSheetToggle(sheet)}
-                            className="w-5 h-5 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
-                          />
-                        </div>
-                        <span
-                          className={`text-sm font-medium truncate ${selectedSheets.includes(sheet) ? "text-primary" : "text-gray-700"}`}
+                    {sheetNames.map((sheet) => {
+                      const isEditable = canEditWorkbookSheet(sheet);
+                      return (
+                        <label
+                          key={sheet}
+                          title={
+                            isEditable
+                              ? undefined
+                              : "Sheet ini tidak ditugaskan untuk diedit"
+                          }
+                          className={`
+                            flex items-center gap-3 p-3 rounded-xl border transition-all
+                            ${isEditable ? "cursor-pointer" : "cursor-not-allowed bg-gray-100 opacity-60"}
+                            ${selectedSheets.includes(sheet) ? "border-primary bg-primary/5 shadow-sm ring-1 ring-primary/20" : isEditable ? "border-gray-200 hover:bg-gray-50 hover:border-gray-300" : "border-gray-200"}
+                          `}
                         >
-                          {sheet}
-                        </span>
-                      </label>
-                    ))}
+                          <div className="relative flex items-center justify-center">
+                            <input
+                              type="checkbox"
+                              checked={selectedSheets.includes(sheet)}
+                              onChange={() => handleSheetToggle(sheet)}
+                              disabled={!isEditable}
+                              className="w-5 h-5 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer disabled:cursor-not-allowed"
+                            />
+                          </div>
+                          <span
+                            className={`text-sm font-medium truncate ${selectedSheets.includes(sheet) ? "text-primary" : "text-gray-700"}`}
+                          >
+                            {sheet}
+                          </span>
+                          {!isEditable && (
+                            <AlertTriangle
+                              size={14}
+                              className="ml-auto shrink-0 text-amber-600"
+                              aria-label="Sheet baca saja"
+                            />
+                          )}
+                        </label>
+                      );
+                    })}
                   </div>
                 </div>
               )}
