@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { X, Save, AlertCircle, Eye, EyeOff, Plus, Trash2 } from "lucide-react";
+import { X, Save, AlertCircle, Eye, EyeOff } from "lucide-react";
 import {
   useCreateUser,
   useUpdateUser,
@@ -36,16 +36,14 @@ export function AddEditUserModal({
   const createMutation = useCreateUser();
   const updateMutation = useUpdateUser();
 
-  const isSaving =
-    createMutation.isPending ||
-    updateMutation.isPending;
+  const isSaving = createMutation.isPending || updateMutation.isPending;
 
   useEffect(() => {
     if (open) {
       if (editingUser) {
         setEmail(editingUser.email);
         setFullName(editingUser.fullName);
-        setStatus("ACTIVE");
+        setStatus(editingUser.status);
         setSelectedRoles(editingUser.roles);
         setPassword(""); // Password not edited here
       } else {
@@ -200,8 +198,6 @@ export function AddEditUserModal({
                 </p>
               </div>
             )}
-
-
 
             <div>
               <div className="flex items-center justify-between mb-2">

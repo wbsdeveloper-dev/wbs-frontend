@@ -17,28 +17,34 @@ import ChartEmptyState from "./ChartEmptyState";
 import type { BbmRealizationByModaResponse } from "@/hooks/service/bbm-api";
 
 // ---------------------------------------------------------------------------
-// Color palette for moda stacks
+// Gas Pipa chart palette, shared visually with RealtimeChart
 // ---------------------------------------------------------------------------
 
+const GAS_PIPE_CHART_COLORS = [
+  "#f87171",
+  "#fb923c",
+  "#facc15",
+  "#60a5fa",
+  "#34d399",
+  "#a78bfa",
+  "#f472b6",
+] as const;
+
 const MODA_COLORS: Record<string, string> = {
-  TRUCK: "#f97316", // orange
-  KAPAL: "#3b82f6", // blue
-  PIPA: "#10b981", // emerald
-  LAINNYA: "#8b5cf6", // purple
+  TRUCK: GAS_PIPE_CHART_COLORS[0],
+  KAPAL: GAS_PIPE_CHART_COLORS[1],
+  VESSEL: GAS_PIPE_CHART_COLORS[1],
+  PIPA: GAS_PIPE_CHART_COLORS[3],
+  PIPELINE: GAS_PIPE_CHART_COLORS[3],
+  LAINNYA: GAS_PIPE_CHART_COLORS[6],
 };
 
-const DEFAULT_COLORS = [
-  "#f97316",
-  "#3b82f6",
-  "#10b981",
-  "#8b5cf6",
-  "#ec4899",
-  "#eab308",
-  "#06b6d4",
-];
+const DEFAULT_COLORS = GAS_PIPE_CHART_COLORS;
+const CUMULATIVE_COLOR = GAS_PIPE_CHART_COLORS[4];
+const NOMINATION_COLOR = GAS_PIPE_CHART_COLORS[5];
 
 function getModaColor(moda: string, index: number): string {
-  const upper = moda.toUpperCase();
+  const upper = moda.trim().toUpperCase();
   return MODA_COLORS[upper] || DEFAULT_COLORS[index % DEFAULT_COLORS.length];
 }
 
@@ -46,10 +52,12 @@ function getModaLabel(moda: string): string {
   const labels: Record<string, string> = {
     TRUCK: "Truck",
     KAPAL: "Kapal",
-    PIPA: "Pipa",
+    VESSEL: "Kapal",
+    PIPA: "Pipeline",
+    PIPELINE: "Pipeline",
     LAINNYA: "Lainnya",
   };
-  return labels[moda.toUpperCase()] || moda;
+  return labels[moda.trim().toUpperCase()] || moda;
 }
 
 // ---------------------------------------------------------------------------
@@ -66,15 +74,7 @@ interface TooltipPayloadEntry {
   };
 }
 
-const PRODUCT_COLORS = [
-  "#2563eb",
-  "#7c3aed",
-  "#0891b2",
-  "#ca8a04",
-  "#dc2626",
-  "#4f46e5",
-  "#059669",
-];
+const PRODUCT_COLORS = GAS_PIPE_CHART_COLORS;
 
 function formatVolume(value: number): string {
   return value.toLocaleString("id-ID", {
@@ -198,12 +198,15 @@ function CustomTooltip({
         {cumulativeEntry && (
           <div className="flex items-center justify-between gap-3 pt-1.5 border-t border-gray-100">
             <div className="flex items-center gap-2">
-              <span className="w-4 h-0.5 rounded bg-[#ef4444]" />
+              <span
+                className="w-4 h-0.5 rounded"
+                style={{ backgroundColor: CUMULATIVE_COLOR }}
+              />
               <span className="text-gray-600 font-medium">
                 Akumulasi Penyaluran
               </span>
             </div>
-            <span className="font-bold text-[#ef4444]">
+            <span className="font-bold" style={{ color: CUMULATIVE_COLOR }}>
               {cumulativeEntry.value?.toLocaleString("id-ID", {
                 maximumFractionDigits: 2,
               })}{" "}
@@ -216,12 +219,12 @@ function CustomTooltip({
             <div className="flex items-center justify-between gap-3 pt-1 border-t border-gray-100">
               <div className="flex items-center gap-2">
                 <span
-                  className="w-4 h-0.5 rounded bg-[#a855f7]"
-                  style={{ borderTop: "2px dashed #a855f7" }}
+                  className="w-4 h-0.5 rounded"
+                  style={{ borderTop: `2px dashed ${NOMINATION_COLOR}` }}
                 />
                 <span className="text-gray-600 font-medium">Nominasi</span>
               </div>
-              <span className="font-bold text-[#a855f7]">
+              <span className="font-bold" style={{ color: NOMINATION_COLOR }}>
                 {nominationEntry.value?.toLocaleString("id-ID", {
                   maximumFractionDigits: 2,
                 })}{" "}
@@ -389,7 +392,7 @@ export default function BbmCompositeChart({
               value: "Akumulasi (KL)",
               angle: 90,
               position: "insideRight",
-              style: { fontSize: 11, fill: "#ef4444" },
+              style: { fontSize: 11, fill: CUMULATIVE_COLOR },
               offset: 10,
             }}
           />
@@ -428,13 +431,13 @@ export default function BbmCompositeChart({
               type="monotone"
               dataKey="nomination"
               name="Nominasi"
-              stroke="#a855f7"
+              stroke={NOMINATION_COLOR}
               strokeWidth={2}
               strokeDasharray="6 4"
               dot={false}
               activeDot={{
                 r: 4,
-                fill: "#a855f7",
+                fill: NOMINATION_COLOR,
                 stroke: "#fff",
                 strokeWidth: 2,
               }}
@@ -446,17 +449,17 @@ export default function BbmCompositeChart({
               type="monotone"
               dataKey="cumulative"
               name="Akumulasi"
-              stroke="#db2777"
+              stroke={CUMULATIVE_COLOR}
               strokeWidth={2.5}
               dot={{
                 r: 3,
-                fill: "#db2777",
+                fill: CUMULATIVE_COLOR,
                 stroke: "#fff",
                 strokeWidth: 2,
               }}
               activeDot={{
                 r: 6,
-                fill: "#db2777",
+                fill: CUMULATIVE_COLOR,
                 stroke: "#fff",
                 strokeWidth: 2,
               }}

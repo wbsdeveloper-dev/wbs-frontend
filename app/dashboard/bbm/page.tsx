@@ -526,24 +526,18 @@ export default function Home() {
   const formattedNominationPeriod = useMemo(() => {
     try {
       if (!nominationStartDate || !nominationEndDate) return "";
-      const start = new Date(
-        nominationStartDate + "T00:00:00",
-      ).toLocaleDateString("id-ID", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      });
-      const end = new Date(nominationEndDate + "T00:00:00").toLocaleDateString(
-        "id-ID",
-        {
-          day: "numeric",
-          month: "short",
-          year: "numeric",
-        },
-      );
-      return `${start} - ${end}`;
+      const formatMonth = (value: string) =>
+        new Date(`${value.substring(0, 7)}-01T00:00:00`).toLocaleDateString(
+          "id-ID",
+          { month: "long", year: "numeric" },
+        );
+      const start = formatMonth(nominationStartDate);
+      const end = formatMonth(nominationEndDate);
+      return start === end ? start : `${start} - ${end}`;
     } catch {
-      return `${nominationStartDate} - ${nominationEndDate}`;
+      const start = nominationStartDate.substring(0, 7);
+      const end = nominationEndDate.substring(0, 7);
+      return start === end ? start : `${start} - ${end}`;
     }
   }, [nominationStartDate, nominationEndDate]);
 
@@ -677,7 +671,7 @@ export default function Home() {
       graphicProduct.length > 0 ? graphicProduct.join(",") : null,
     );
 
-  // 1. Card Volume BBM Donut Chart (Real Data)
+  // 1. Card Volume BBM Donut Chart from Kertas Kerja Rakor receipts
   const dataPieChart = useMemo(() => {
     if (!bbmMonthlyData) return [];
 
@@ -700,36 +694,35 @@ export default function Home() {
 
     const groups: Record<
       string,
-      { value: number; modaRealisasi: Record<string, number> }
+      { value: number; modaPenerimaan: Record<string, number> }
     > = {};
 
     filtered.forEach((record) => {
-      // Group by TBBM or Pembangkit based on filterType
+      // Group Kertas Kerja Rakor receipts by TBBM or Pembangkit.
       const key =
         filterType === "TBBM"
           ? record.tbbm || "Tidak Tersedia Data"
           : record.pembangkit || "Tidak Tersedia Data";
 
-      // Always use realization value
-      const value = record.realization || 0;
+      const value = record.receipt || 0;
       const moda = record.moda || "Lainnya";
 
       if (!groups[key]) {
-        groups[key] = { value: 0, modaRealisasi: {} };
+        groups[key] = { value: 0, modaPenerimaan: {} };
       }
       groups[key].value += value;
 
-      if (!groups[key].modaRealisasi[moda]) {
-        groups[key].modaRealisasi[moda] = 0;
+      if (!groups[key].modaPenerimaan[moda]) {
+        groups[key].modaPenerimaan[moda] = 0;
       }
-      groups[key].modaRealisasi[moda] += value;
+      groups[key].modaPenerimaan[moda] += value;
     });
 
     return Object.entries(groups)
       .map(([name, data]) => ({
         name,
         value: data.value,
-        modaRealisasi: data.modaRealisasi,
+        modaPenerimaan: data.modaPenerimaan,
       }))
       .filter((item) => item.value > 0)
       .sort((a, b) => b.value - a.value); // Sort descending
@@ -741,9 +734,9 @@ export default function Home() {
     distributionModa,
   ]);
 
-  // Data for Pencapaian Nominasi
+  // Data for Pencapaian Nominasi from Kertas Kerja Rakor
   const nominationData = useMemo(() => {
-    if (!bbmMonthlyData) return { nominasi: 0, realisasi: 0, pemakaian: 0 };
+    if (!bbmMonthlyData) return { nominasi: 0, penerimaan: 0, pemakaian: 0 };
 
     const startMonth = nominationStartDate
       ? nominationStartDate.substring(0, 7)
@@ -753,7 +746,7 @@ export default function Home() {
       : null;
 
     let nominasi = 0;
-    let realisasi = 0;
+    let penerimaan = 0;
     let pemakaian = 0;
 
     const filtered = bbmMonthlyData.filter((record) => {
@@ -767,11 +760,11 @@ export default function Home() {
 
     filtered.forEach((record) => {
       nominasi += record.nomination || 0;
-      realisasi += record.realization || 0;
+      penerimaan += record.receipt || 0;
       pemakaian += record.usage || 0;
     });
 
-    return { nominasi, realisasi, pemakaian };
+    return { nominasi, penerimaan, pemakaian };
   }, [bbmMonthlyData, nominationStartDate, nominationEndDate]);
 
   const { data: tbbmData } = useSites({ type: "PEMASOK", commodity: "BBM" });
@@ -791,6 +784,7 @@ export default function Home() {
     "master_product",
     "BBM",
   );
+  const { data: masterModaData } = useKertasKerjaMaster("master_moda");
 
   // Region options must come only from Data Master > Master Region BBM.
   const filterRegionOptions = useMemo(
@@ -886,12 +880,11 @@ export default function Home() {
     return masterProductData.map((p) => p.name).sort();
   }, [masterProductData]);
 
+  // Moda options must come only from Data Master > Master Moda.
   const filterModaOptions = useMemo(() => {
-    if (!bbmMonthlyData) return [];
-    return Array.from(
-      new Set(bbmMonthlyData.map((r) => r.moda).filter(Boolean) as string[]),
-    ).sort();
-  }, [bbmMonthlyData]);
+    if (!masterModaData) return [];
+    return masterModaData.map((moda) => moda.name).sort();
+  }, [masterModaData]);
 
   const filterUnitOptions = useMemo(() => {
     if (!masterUnitData || !pembangkitData) return [];
@@ -1362,12 +1355,14 @@ export default function Home() {
                 onStartDateChange={setDistributionStartDate}
                 onEndDateChange={setDistributionEndDate}
                 title="Volume BBM"
-                descriptionPrefix="Visualisasi volume BBM"
+                descriptionPrefix="Visualisasi volume penerimaan BBM dari Kertas Kerja Rakor"
                 tabs={["TBBM", "Pembangkit"]}
                 moda={distributionModa}
                 onModaChange={setDistributionModa}
                 modaOptions={filterModaOptions}
                 unit="KL"
+                emptyStateTitle="Belum ada data penerimaan BBM"
+                emptyStateDescription="Data penerimaan BBM dari Kertas Kerja Rakor belum tersedia untuk filter dan periode yang dipilih."
                 isLoading={isBbmMonthlyLoading}
               />
             </div>
@@ -1375,13 +1370,13 @@ export default function Home() {
             <div className="w-[360px] min-w-[360px] md:w-[420px] md:min-w-[420px] flex-shrink-0">
               <NominationAchievementChart
                 nominasi={nominationData.nominasi}
-                realisasi={nominationData.realisasi}
+                penerimaan={nominationData.penerimaan}
                 pemakaian={nominationData.pemakaian}
                 startDate={nominationStartDate}
                 endDate={nominationEndDate}
                 onStartDateChange={setNominationStartDate}
                 onEndDateChange={setNominationEndDate}
-                description={`Visualisasi persentase pencapaian nominasi terhadap realisasi penyaluran dan pemakaian BBM${nominationStartDate && nominationEndDate ? ` per tanggal ${formattedNominationPeriod}` : ""}`}
+                description={`Visualisasi persentase pencapaian nominasi terhadap penerimaan dan pemakaian BBM dari Kertas Kerja Rakor${nominationStartDate && nominationEndDate ? ` periode ${formattedNominationPeriod}` : ""}`}
               />
             </div>
 
@@ -2104,7 +2099,7 @@ export default function Home() {
         onEndDateChange={setDistributionEndDate}
         title="Volume BBM"
         tabs={["TBBM", "Pembangkit"]}
-        descriptionPrefix="Visualisasi volume BBM"
+        descriptionPrefix="Visualisasi volume penerimaan BBM dari Kertas Kerja Rakor"
         unit="KL"
         moda={distributionModa}
         onModaChange={setDistributionModa}

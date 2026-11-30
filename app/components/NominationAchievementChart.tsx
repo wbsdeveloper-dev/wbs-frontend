@@ -14,7 +14,7 @@ import jsPDF from "jspdf";
 
 type Props = {
   nominasi: number;
-  realisasi: number;
+  penerimaan: number;
   pemakaian: number;
   description?: string;
   startDate?: string;
@@ -25,15 +25,15 @@ type Props = {
 
 export default function NominationAchievementChart({
   nominasi,
-  realisasi,
+  penerimaan,
   pemakaian,
-  description = "Visualisasi persentase pencapaian nominasi terhadap realisasi penyaluran dan pemakaian BBM",
+  description = "Visualisasi persentase pencapaian nominasi terhadap penerimaan dan pemakaian BBM dari Kertas Kerja Rakor",
   startDate,
   endDate,
   onStartDateChange,
   onEndDateChange,
 }: Props) {
-  const [tab, setTab] = useState<"Penyaluran" | "Pemakaian">("Penyaluran");
+  const [tab, setTab] = useState<"Penerimaan" | "Pemakaian">("Penerimaan");
   const [showDateFilter, setShowDateFilter] = useState(false);
   const [tempStartDate, setTempStartDate] = useState(startDate);
   const [tempEndDate, setTempEndDate] = useState(endDate);
@@ -92,11 +92,11 @@ export default function NominationAchievementChart({
 
   const handleApply = () => {
     if (onStartDateChange && tempStartDate) onStartDateChange(tempStartDate);
-    if (onEndDateChange && tempEndDate) onEndDateChange(tempEndDate);
+    if (onEndDateChange && tempStartDate) onEndDateChange(tempStartDate);
     setShowDateFilter(false);
   };
 
-  const value = tab === "Penyaluran" ? realisasi : pemakaian;
+  const value = tab === "Penerimaan" ? penerimaan : pemakaian;
 
   let percentage = 0;
   if (nominasi > 0) {
@@ -109,8 +109,9 @@ export default function NominationAchievementChart({
     { name: "Remaining", value: 100 - percentage },
   ];
 
-  const primaryColor = "var(--theme-secondary)";
-  const secondaryColor = "#f3f4f6"; // gray-100
+  const nominationColor = "#fb923c";
+  const achievementColor = tab === "Penerimaan" ? "#60a5fa" : "#34d399";
+  const remainingColor = "#f3f4f6";
 
   const formatKL = (val: number) => {
     return (
@@ -157,7 +158,7 @@ export default function NominationAchievementChart({
                 }`}
               >
                 <Calendar className="w-4 h-4" />
-                <span className="hidden sm:inline">Tanggal</span>
+                <span className="hidden sm:inline">Periode</span>
                 {showDateFilter ? (
                   <ChevronUp className="w-3.5 h-3.5" />
                 ) : (
@@ -171,36 +172,25 @@ export default function NominationAchievementChart({
 
       {showDateFilter && (
         <div className="mt-3 p-3 bg-gray-50 rounded-lg border border-gray-200 animate-in slide-in-from-top-1 relative z-10">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-gray-500 uppercase tracking-wider mb-1.5">
-                Tanggal Awal
-              </label>
-              <input
-                type="date"
-                value={tempStartDate ?? ""}
-                onChange={(e) => setTempStartDate(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg text-sm border border-gray-300
-                         bg-white text-gray-700
-                         focus:outline-none focus:ring-2 focus:ring-secondary/40 focus:border-secondary
-                         transition-all duration-200"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-500 uppercase tracking-wider mb-1.5">
-                Tanggal Akhir
-              </label>
-              <input
-                type="date"
-                value={tempEndDate ?? ""}
-                min={tempStartDate ?? undefined}
-                onChange={(e) => setTempEndDate(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg text-sm border border-gray-300
-                         bg-white text-gray-700
-                         focus:outline-none focus:ring-2 focus:ring-secondary/40 focus:border-secondary
-                         transition-all duration-200"
-              />
-            </div>
+          <div>
+            <label className="block text-xs font-medium text-gray-500 uppercase tracking-wider mb-1.5">
+              Bulan
+            </label>
+            <input
+              type="month"
+              value={tempStartDate?.substring(0, 7) ?? ""}
+              onChange={(e) => {
+                const selectedMonth = e.target.value
+                  ? `${e.target.value}-01`
+                  : "";
+                setTempStartDate(selectedMonth);
+                setTempEndDate(selectedMonth);
+              }}
+              className="w-full px-3 py-2 rounded-lg text-sm border border-gray-300
+                       bg-white text-gray-700
+                       focus:outline-none focus:ring-2 focus:ring-secondary/40 focus:border-secondary
+                       transition-all duration-200"
+            />
           </div>
           <div className="mt-3 flex justify-end">
             <button
@@ -218,14 +208,14 @@ export default function NominationAchievementChart({
           <div className="flex items-center justify-center mt-4">
             <div className="inline-flex bg-gray-100 rounded-lg p-0.5 border border-transparent">
               <button
-                onClick={() => setTab("Penyaluran")}
+                onClick={() => setTab("Penerimaan")}
                 className={`px-3 py-1 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
-                  tab === "Penyaluran"
+                  tab === "Penerimaan"
                     ? "bg-primary text-white shadow-sm"
                     : "text-gray-600 hover:text-gray-900"
                 }`}
               >
-                Penyaluran
+                Penerimaan
               </button>
               <button
                 onClick={() => setTab("Pemakaian")}
@@ -256,8 +246,8 @@ export default function NominationAchievementChart({
                     stroke="none"
                     cornerRadius={10}
                   >
-                    <Cell fill={primaryColor} />
-                    <Cell fill={secondaryColor} />
+                    <Cell fill={achievementColor} />
+                    <Cell fill={remainingColor} />
                   </Pie>
                 </PieChart>
               </ResponsiveContainer>
@@ -276,7 +266,10 @@ export default function NominationAchievementChart({
           <div className="border-t border-gray-50 space-y-4 mb-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <span className="w-2.5 h-2.5 rounded-full bg-secondary" />
+                <span
+                  className="w-2.5 h-2.5 rounded-full"
+                  style={{ backgroundColor: nominationColor }}
+                />
                 <span className="text-sm font-medium text-gray-500">
                   Nominasi
                 </span>
@@ -287,10 +280,11 @@ export default function NominationAchievementChart({
             </div>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <span className="w-2.5 h-2.5 rounded-full bg-secondary" />
-                <span className="text-sm font-medium text-gray-500">
-                  {tab === "Penyaluran" ? "Penyaluran" : "Pemakaian"}
-                </span>
+                <span
+                  className="w-2.5 h-2.5 rounded-full"
+                  style={{ backgroundColor: achievementColor }}
+                />
+                <span className="text-sm font-medium text-gray-500">{tab}</span>
               </div>
               <span className="text-sm font-extrabold text-slate-800">
                 {formatKL(value)}

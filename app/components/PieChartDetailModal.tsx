@@ -22,10 +22,10 @@ interface PieChartDetailModalProps {
   data: DataItem[];
   filterType: string | null;
   onFilterTypeChange: (type: string) => void;
-  /** Selected distribution start date (YYYY-MM-DD) */
+  /** Selected distribution period, stored internally as YYYY-MM-DD. */
   startDate: string;
   endDate: string;
-  /** Called when the user picks a new date */
+  /** Called when the user picks a new month. */
   onStartDateChange: (date: string) => void;
   onEndDateChange: (date: string) => void;
   title?: string;
@@ -65,13 +65,16 @@ export default function PieChartDetailModal({
   onCommodityChange,
   commodityOptions,
 }: PieChartDetailModalProps) {
-  const total = useMemo(() => data.reduce((sum, d) => sum + d.value, 0), [data]);
+  const total = useMemo(
+    () => data.reduce((sum, d) => sum + d.value, 0),
+    [data],
+  );
 
   const chartData = useMemo(() => {
     if (total === 0) return data;
     const grouped: any[] = [];
     let lainLainValue = 0;
-    
+
     data.forEach((item, index) => {
       const pct = (item.value / total) * 100;
       if (pct < 1) {
@@ -85,32 +88,28 @@ export default function PieChartDetailModal({
       grouped.push({
         name: "Lain-lain",
         value: lainLainValue,
-        originalIndex: -1
+        originalIndex: -1,
       });
     }
 
     return grouped;
   }, [data, total]);
 
-  /** Format YYYY-MM-DD → human-readable Indonesian date */
+  /** Format YYYY-MM-DD → Indonesian month and year. */
   const formattedDate = (() => {
     try {
-      const start = new Date(startDate + "T00:00:00").toLocaleDateString(
-        "id-ID",
-        {
-          day: "numeric",
-          month: "long",
-          year: "numeric",
-        },
-      );
-      const end = new Date(endDate + "T00:00:00").toLocaleDateString("id-ID", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      });
+      const formatMonth = (value: string) =>
+        new Date(`${value.substring(0, 7)}-01T00:00:00`).toLocaleDateString(
+          "id-ID",
+          { month: "long", year: "numeric" },
+        );
+      const start = formatMonth(startDate);
+      const end = formatMonth(endDate);
       return start === end ? start : `${start} - ${end}`;
     } catch {
-      return startDate === endDate ? startDate : `${startDate} - ${endDate}`;
+      const start = startDate.substring(0, 7);
+      const end = endDate.substring(0, 7);
+      return start === end ? start : `${start} - ${end}`;
     }
   })();
 
@@ -120,7 +119,7 @@ export default function PieChartDetailModal({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
         <div className="flex items-center gap-2">
           <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
-          
+
           {/* Commodity select */}
           {commodityOptions && onCommodityChange && (
             <div className="relative inline-flex items-center w-max">
@@ -130,7 +129,11 @@ export default function PieChartDetailModal({
                 className="appearance-none flex items-center gap-1.5 px-3 py-1.5 pr-8 rounded-lg text-sm font-medium transition-all duration-200 cursor-pointer text-gray-500 hover:bg-gray-100 border border-transparent bg-transparent outline-none focus:bg-secondary/10 focus:text-primary focus:border-secondary/30"
               >
                 {commodityOptions.map((opt) => (
-                  <option key={opt} value={opt} className="text-gray-700 bg-white">
+                  <option
+                    key={opt}
+                    value={opt}
+                    className="text-gray-700 bg-white"
+                  >
                     {opt}
                   </option>
                 ))}
@@ -139,7 +142,7 @@ export default function PieChartDetailModal({
             </div>
           )}
         </div>
-        
+
         <div className="flex items-center gap-3 flex-wrap">
           {/* Pemasok / Pembangkit tabs */}
           <div className="inline-flex bg-gray-100 rounded-lg p-0.5">
@@ -158,23 +161,19 @@ export default function PieChartDetailModal({
             ))}
           </div>
 
-          {/* Date pickers */}
+          {/* Single month picker */}
           <div className="flex items-center gap-2">
             <input
-              type="date"
-              value={startDate}
-              onChange={(e) => onStartDateChange(e.target.value)}
-              className="px-3 py-1.5 rounded-lg text-sm border border-gray-300
-                         bg-white text-gray-700
-                         focus:outline-none focus:ring-2 focus:ring-secondary/40 focus:border-secondary
-                         transition-all duration-200"
-            />
-            <span className="text-gray-500">-</span>
-            <input
-              type="date"
-              value={endDate}
-              min={startDate}
-              onChange={(e) => onEndDateChange(e.target.value)}
+              type="month"
+              value={startDate.substring(0, 7)}
+              onChange={(e) => {
+                const selectedMonth = e.target.value
+                  ? `${e.target.value}-01`
+                  : "";
+                onStartDateChange(selectedMonth);
+                onEndDateChange(selectedMonth);
+              }}
+              aria-label="Bulan"
               className="px-3 py-1.5 rounded-lg text-sm border border-gray-300
                          bg-white text-gray-700
                          focus:outline-none focus:ring-2 focus:ring-secondary/40 focus:border-secondary
@@ -219,7 +218,9 @@ export default function PieChartDetailModal({
                     key={`cell-${index}`}
                     fill={
                       entry.originalIndex !== -1
-                        ? CHART_COLORS[entry.originalIndex % CHART_COLORS.length]
+                        ? CHART_COLORS[
+                            entry.originalIndex % CHART_COLORS.length
+                          ]
                         : "#cbd5e1" // gray for Lain-lain
                     }
                   />
@@ -231,7 +232,9 @@ export default function PieChartDetailModal({
                     const item = payload[0];
                     const pct =
                       total > 0
-                        ? (((item.value as number) / total) * 100).toFixed(2).replace(".", ",")
+                        ? (((item.value as number) / total) * 100)
+                            .toFixed(2)
+                            .replace(".", ",")
                         : "0,00";
                     return (
                       <div className="bg-white px-3 py-2 rounded-lg shadow-lg border border-gray-200 text-sm">
@@ -247,7 +250,7 @@ export default function PieChartDetailModal({
           </ResponsiveContainer>
           <p className="text-xs text-gray-500 mt-4 pt-4 border-t border-gray-200">
             {descriptionPrefix} pada setiap{" "}
-            {filterType?.toLowerCase() ?? "pembangkit"} PLN EPI per tanggal{" "}
+            {filterType?.toLowerCase() ?? "pembangkit"} PLN EPI periode{" "}
             {formattedDate}
           </p>
         </div>
@@ -260,7 +263,9 @@ export default function PieChartDetailModal({
           <div className="p-4 md:p-6 text-gray-900 h-[300px] md:h-[400px] overflow-auto border border-gray-200 rounded-lg">
             {data.map((item: DataItem, index: number) => {
               const pct =
-                total > 0 ? ((item.value / total) * 100).toFixed(2).replace(".", ",") : "0,00";
+                total > 0
+                  ? ((item.value / total) * 100).toFixed(2).replace(".", ",")
+                  : "0,00";
               return (
                 <div
                   key={index}
@@ -289,11 +294,11 @@ export default function PieChartDetailModal({
                       </span>
                     </div>
                   </div>
-                  {item.modaRealisasi &&
-                    Object.keys(item.modaRealisasi).length > 0 && (
+                  {item.modaPenerimaan &&
+                    Object.keys(item.modaPenerimaan).length > 0 && (
                       <div className="mt-2 pl-5 border-l-2 border-blue-200 space-y-1 ml-1.5">
                         {Object.entries(
-                          item.modaRealisasi as Record<string, number>,
+                          item.modaPenerimaan as Record<string, number>,
                         )
                           .filter(([_, val]) => val > 0)
                           .map(([moda, val]) => (
