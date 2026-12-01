@@ -8,6 +8,7 @@ import {
   Save,
   RotateCcw,
   BarChart2,
+  CheckCircle2,
 } from "lucide-react";
 import { useSites } from "@/hooks/service/site-api";
 import {
@@ -517,11 +518,31 @@ export default function UploadKonfigurasiModal({ setOpenModal }: Props) {
   const { data: sitesData } = useSites();
   const sites = sitesData || [];
 
-  // Filter sites for dropdowns: only show GAS PIPA or LNG
-  const filteredSites = sites.filter(s => s.commodity === 'GAS PIPA' || s.commodity === 'LNG');
+  // Transportir mappings only use gas/LNG suppliers and plants.
+  const transportirSites = sites.filter(
+    (site) => site.commodity === "GAS PIPA" || site.commodity === "LNG",
+  );
+  const filteredHuluSites = transportirSites.filter(
+    (site) => site.site_type === "PEMASOK",
+  );
+  const allHilirSites = transportirSites.filter(
+    (site) => site.site_type === "PEMBANGKIT",
+  );
+  const filteredHilirSites = Array.from(
+    new Map(
+      allHilirSites.map((site) => {
+        const plantId = site.pembangkit_id?.trim();
+        const normalizedName = site.name.trim().toLocaleLowerCase("id-ID");
+        const deduplicationKey = plantId
+          ? `pembangkit:${plantId}`
+          : `name:${normalizedName}`;
 
-  // For Hilir dropdown: only show if site_type is PEMBANGKIT
-  const filteredHilirSites = filteredSites.filter(s => s.site_type === 'PEMBANGKIT');
+        return [deduplicationKey, site] as const;
+      }),
+    ).values(),
+  );
+  const getHilirSiteLabel = (site: (typeof allHilirSites)[number]) =>
+    `${site.name.trim()}${site.commodity === "LNG" ? " (LNG)" : ""}`;
 
   const [config, setConfig] = useState<TransportirExcelConfig>(() =>
     cloneConfig(DEFAULT_CONFIG),
@@ -536,6 +557,7 @@ export default function UploadKonfigurasiModal({ setOpenModal }: Props) {
 
   const uploadMutation = useUploadTransportirExcel();
   const [successMsg, setSuccessMsg] = useState("");
+  const [isSuccessSnackbarOpen, setIsSuccessSnackbarOpen] = useState(false);
   const [uploadResult, setUploadResult] =
     useState<UploadTransportirExcelResponse | null>(null);
   const [workbookInspection, setWorkbookInspection] =
@@ -551,6 +573,16 @@ export default function UploadKonfigurasiModal({ setOpenModal }: Props) {
       inspectionRequestRef.current += 1;
     };
   }, []);
+
+  useEffect(() => {
+    if (!isSuccessSnackbarOpen) return;
+
+    const timeoutId = window.setTimeout(() => {
+      setIsSuccessSnackbarOpen(false);
+    }, 4000);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [isSuccessSnackbarOpen]);
 
   const handleSaveDefault = () => {
     const normalizedConfig = normalizeConfig(config);
@@ -571,6 +603,7 @@ export default function UploadKonfigurasiModal({ setOpenModal }: Props) {
   const handleResetDefault = () => {
     setConfig(readSavedConfig());
     setSuccessMsg("");
+    setIsSuccessSnackbarOpen(false);
     setUploadResult(null);
     setWorkbookInspection(null);
     setInspectionError("");
@@ -907,6 +940,7 @@ export default function UploadKonfigurasiModal({ setOpenModal }: Props) {
 
     try {
       setSuccessMsg("");
+      setIsSuccessSnackbarOpen(false);
       setUploadResult(null);
       const res = await uploadMutation.mutateAsync({
         file,
@@ -934,6 +968,7 @@ export default function UploadKonfigurasiModal({ setOpenModal }: Props) {
           ? `Berhasil! ${sheetsProcessed} sheet diproses. ${reconciliationInserted} data direkonsiliasi${errorCount ? `, dengan ${errorCount} kesalahan` : ""}.${skippedSuffix}`
           : `${sheetsProcessed} sheet selesai diproses, tetapi tidak ada data rekonsiliasi yang tersimpan.${skippedSuffix} Periksa kecocokan keyword, kolom, nilai Excel, dan detail kesalahan di bawah.`,
       );
+      setIsSuccessSnackbarOpen(true);
     } catch (err: unknown) {
       alert(
         err instanceof Error
@@ -1145,8 +1180,8 @@ export default function UploadKonfigurasiModal({ setOpenModal }: Props) {
                                   <div
                                     key={`${label}-${info.column}`}
                                     className={`rounded-md px-2 py-1.5 ${info.hasData
-                                        ? "bg-emerald-50 text-emerald-800"
-                                        : "bg-red-50 text-red-700"
+                                      ? "bg-emerald-50 text-emerald-800"
+                                      : "bg-red-50 text-red-700"
                                       }`}
                                     title={info.samples.join(" | ")}
                                   >
@@ -1171,10 +1206,10 @@ export default function UploadKonfigurasiModal({ setOpenModal }: Props) {
                                     <div
                                       key={`${match.group}-${match.keyword}`}
                                       className={`rounded-md px-2 py-1.5 ${found
-                                          ? "bg-emerald-50 text-emerald-800"
-                                          : foundElsewhere
-                                            ? "bg-amber-50 text-amber-800"
-                                            : "bg-red-50 text-red-700"
+                                        ? "bg-emerald-50 text-emerald-800"
+                                        : foundElsewhere
+                                          ? "bg-amber-50 text-amber-800"
+                                          : "bg-red-50 text-red-700"
                                         }`}
                                     >
                                       <span className="font-semibold">
@@ -1365,10 +1400,16 @@ export default function UploadKonfigurasiModal({ setOpenModal }: Props) {
                       <div className="mt-1">
                         <FilterAutocomplete
                           label="Hulu"
-                          options={filteredSites.map(s => s.name)}
-                          value={filteredSites.find(s => s.id === kw.upstream_id)?.name || ""}
+                          options={filteredHuluSites.map((site) => site.name)}
+                          value={
+                            filteredHuluSites.find(
+                              (site) => site.id === kw.upstream_id,
+                            )?.name || ""
+                          }
                           onChange={(val) => {
-                            const site = filteredSites.find(s => s.name === val);
+                            const site = filteredHuluSites.find(
+                              (site) => site.name === val,
+                            );
                             const upstreamId = site?.id ?? "";
                             setConfig((current) => ({
                               ...current,
@@ -1594,10 +1635,16 @@ export default function UploadKonfigurasiModal({ setOpenModal }: Props) {
                         <div>
                           <FilterAutocomplete
                             label="Hulu"
-                            options={filteredSites.map(s => s.name)}
-                            value={filteredSites.find(s => s.id === kw.upstream_id)?.name || ""}
+                            options={filteredHuluSites.map((site) => site.name)}
+                            value={
+                              filteredHuluSites.find(
+                                (site) => site.id === kw.upstream_id,
+                              )?.name || ""
+                            }
                             onChange={(val) => {
-                              const site = filteredSites.find(s => s.name === val);
+                              const site = filteredHuluSites.find(
+                                (site) => site.name === val,
+                              );
                               const upstreamId = site?.id ?? "";
                               setConfig((current) => ({
                                 ...current,
@@ -1618,10 +1665,27 @@ export default function UploadKonfigurasiModal({ setOpenModal }: Props) {
                         <div>
                           <FilterAutocomplete
                             label="Hilir"
-                            options={filteredHilirSites.map(s => s.name)}
-                            value={filteredHilirSites.find(s => s.id === kw.downstream_id)?.name || ""}
+                            options={filteredHilirSites.map(getHilirSiteLabel)}
+                            value={
+                              (() => {
+                                const selectedSite = allHilirSites.find(
+                                  (site) => site.id === kw.downstream_id,
+                                );
+                                return selectedSite
+                                  ? getHilirSiteLabel(selectedSite)
+                                  : "";
+                              })()
+                            }
                             onChange={(val) => {
-                              const site = filteredHilirSites.find(s => s.name === val);
+                              const normalizedValue = val
+                                ?.trim()
+                                .toLocaleLowerCase("id-ID");
+                              const site = filteredHilirSites.find(
+                                (option) =>
+                                  getHilirSiteLabel(option)
+                                    .toLocaleLowerCase("id-ID") ===
+                                  normalizedValue,
+                              );
                               const downstreamId = site?.id ?? "";
                               setConfig((current) => ({
                                 ...current,
@@ -1923,6 +1987,29 @@ export default function UploadKonfigurasiModal({ setOpenModal }: Props) {
           </div>
         </div>
       </div>
+
+      {isSuccessSnackbarOpen && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-6 right-6 z-[120] flex max-w-[calc(100vw-3rem)] items-center gap-3 rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm font-semibold text-emerald-700 shadow-xl animate-fade-in"
+        >
+          <CheckCircle2
+            size={20}
+            className="shrink-0 text-emerald-600"
+            aria-hidden="true"
+          />
+          <span>Data berhasil diproses</span>
+          <button
+            type="button"
+            onClick={() => setIsSuccessSnackbarOpen(false)}
+            className="ml-2 rounded-md p-1 text-emerald-600 transition-colors hover:bg-emerald-50 hover:text-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            aria-label="Tutup notifikasi"
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }
