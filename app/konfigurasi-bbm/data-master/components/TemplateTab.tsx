@@ -40,6 +40,7 @@ export default function TemplateTab() {
   const { data: dropdowns, isLoading: isDropdownsLoading } = useDropdowns();
   const { data: products = [] } = useKertasKerjaMaster("master_product");
   const { data: modas = [] } = useKertasKerjaMaster("master_moda");
+  const { data: kits = [] } = useKertasKerjaMaster("master_jenis_kit", "BBM");
 
   const sites = dropdowns?.plants || [];
   const suppliers = dropdowns?.suppliers || [];
@@ -59,6 +60,7 @@ export default function TemplateTab() {
 
   const [formData, setFormData] = useState({
     site_id: "",
+    kit_id: "",
     supplier_id: "",
     product_id: "",
     moda_id: "",
@@ -78,6 +80,7 @@ export default function TemplateTab() {
     return data.filter(
       (item: any) =>
         (item.site_name?.toLowerCase() || "").includes(query) ||
+        (item.kit_name?.toLowerCase() || "").includes(query) ||
         (item.supplier_name?.toLowerCase() || "").includes(query) ||
         (item.product_name?.toLowerCase() || "").includes(query) ||
         (item.moda_name?.toLowerCase() || "").includes(query),
@@ -88,6 +91,7 @@ export default function TemplateTab() {
     setEditingItem(item || null);
     setFormData({
       site_id: item?.site_id || "",
+      kit_id: item?.kit_id || "",
       supplier_id: item?.supplier_id || "",
       product_id: item?.product_id || "",
       moda_id: item?.moda_id || "",
@@ -213,6 +217,9 @@ export default function TemplateTab() {
                     Pembangkit
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                    Jenis KIT
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                     TBBM
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
@@ -255,6 +262,9 @@ export default function TemplateTab() {
                     </td>
                     <td className="px-4 py-3 text-gray-900 font-medium">
                       {item.site_name || "-"}
+                    </td>
+                    <td className="px-4 py-3 text-gray-600">
+                      {item.kit_name || "-"}
                     </td>
                     <td className="px-4 py-3 text-gray-600">
                       {item.supplier_name || "-"}
@@ -320,7 +330,7 @@ export default function TemplateTab() {
                 {filteredData.length === 0 && (
                   <tr>
                     <td
-                      colSpan={12}
+                      colSpan={13}
                       className="px-4 py-16 text-center text-gray-500"
                     >
                       Tidak ada data template yang ditemukan
@@ -367,6 +377,39 @@ export default function TemplateTab() {
                 <TextField
                   {...params}
                   placeholder="-- Pilih Site --"
+                  variant="outlined"
+                  size="small"
+                  required
+                  sx={{
+                    "& .MuiOutlinedInput-root": {
+                      borderRadius: "0.375rem",
+                      backgroundColor: "var(--surface)",
+                    },
+                  }}
+                />
+              )}
+              className="mt-1 w-full"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700">
+              Jenis KIT
+            </label>
+            <Autocomplete
+              options={kits}
+              getOptionLabel={(option) => option.name}
+              value={kits.find((kit) => kit.id === formData.kit_id) || null}
+              onChange={(_event, newValue) => {
+                setFormData({
+                  ...formData,
+                  kit_id: newValue ? newValue.id : "",
+                });
+              }}
+              isOptionEqualToValue={(option, value) => option.id === value?.id}
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  placeholder="-- Pilih Jenis KIT --"
                   variant="outlined"
                   size="small"
                   required
@@ -625,6 +668,7 @@ export default function TemplateTab() {
       {isBulkUploadOpen && (
         <BulkUploadTemplateModal
           plants={sites}
+          kits={kits}
           suppliers={suppliers}
           products={products}
           modas={modas}

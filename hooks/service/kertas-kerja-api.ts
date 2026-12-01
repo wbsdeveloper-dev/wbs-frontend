@@ -132,6 +132,7 @@ export interface KertasKerjaMapData {
 export interface TemplateKertasKerja {
   id: string;
   site_id: string;
+  kit_id?: string | null;
   supplier_id: string;
   product_id: string;
   moda_id: string;
@@ -157,6 +158,7 @@ export interface TemplateKertasKerja {
 
 export interface TemplateKertasKerjaPayload {
   site_id?: string | null;
+  kit_id?: string | null;
   supplier_id?: string | null;
   product_id?: string | null;
   moda_id?: string | null;

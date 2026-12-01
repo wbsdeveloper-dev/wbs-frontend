@@ -57,7 +57,7 @@ export default function KertasKerjaPage() {
 
   const router = useRouter();
   const { hasPrivilege } = usePrivilege();
-  const { isLoading: isAuthLoading } = useAuth();
+  const { user, isLoading: isAuthLoading } = useAuth();
 
   const canRead = hasPrivilege("kertas_kerja_bbm", "READ");
   const canUpdate = hasPrivilege("kertas_kerja_bbm", "UPDATE");
@@ -742,6 +742,11 @@ export default function KertasKerjaPage() {
                 selectedPembangkit={effectiveSelectedPembangkit}
                 selectedYear={selectedYear}
                 canUpdate={canUpdate}
+                isSuperAdmin={
+                  user?.roles.some(
+                    (role) => role.trim().toUpperCase() === "SUPERADMIN",
+                  ) ?? false
+                }
                 editableSheetScope={editableSheetScope}
                 isEditableSheetScopeLoading={editableSheetScopeLoading}
               />
