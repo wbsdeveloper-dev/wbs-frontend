@@ -523,8 +523,11 @@ const CustomTransportirTooltip = ({
 }) => {
   if (!active || !payload || payload.length === 0) return null;
 
-  // Filter out zero values or undefined values
-  const validPayload = payload.filter((item) => Number(item.value) > 0);
+  // Recharts returns stacked series from bottom to top. Reverse the visible
+  // entries so the tooltip follows the chart visually from top to bottom.
+  const validPayload = payload
+    .filter((item) => Number(item.value) > 0)
+    .reverse();
   if (validPayload.length === 0) return null;
 
   const totalVolume = validPayload.reduce(
@@ -1425,7 +1428,7 @@ export default function RealtimeChart({
     return value.toLocaleString("id-ID", { maximumFractionDigits: 2 });
   }, []);
 
-  const submitNote = () => {};
+  const submitNote = () => { };
 
   if (topLineActive === null) return null;
 
@@ -1506,21 +1509,19 @@ export default function RealtimeChart({
                 <div className="flex items-center bg-gray-100 rounded-lg p-0.5">
                   <button
                     onClick={() => setChartMode("non-transportir")}
-                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all duration-200 ${
-                      chartMode === "non-transportir"
-                        ? "bg-white text-gray-900 shadow-sm"
-                        : "text-gray-500 hover:text-gray-700"
-                    }`}
+                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all duration-200 ${chartMode === "non-transportir"
+                      ? "bg-white text-gray-900 shadow-sm"
+                      : "text-gray-500 hover:text-gray-700"
+                      }`}
                   >
                     Non-Transportir
                   </button>
                   <button
                     onClick={() => setChartMode("transportir")}
-                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all duration-200 ${
-                      chartMode === "transportir"
-                        ? "bg-white text-gray-900 shadow-sm"
-                        : "text-gray-500 hover:text-gray-700"
-                    }`}
+                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all duration-200 ${chartMode === "transportir"
+                      ? "bg-white text-gray-900 shadow-sm"
+                      : "text-gray-500 hover:text-gray-700"
+                      }`}
                   >
                     Transportir
                   </button>
@@ -1609,6 +1610,7 @@ export default function RealtimeChart({
                           <Bar
                             key={h.key}
                             dataKey={h.key}
+                            name={`${h.downstreamName} - ${h.upstreamName}`}
                             stackId="a"
                             fill={getUpstreamColor(h.upstreamName)}
                             stroke="#ffffff"
@@ -1642,7 +1644,7 @@ export default function RealtimeChart({
                           {Number(
                             transportirData?.stock?.openingStock || 0,
                           ).toLocaleString("id-ID")}{" "}
-                          BBTUD
+                          MMBTU
                         </span>
                       </div>
                       <div className="flex items-center gap-2">
@@ -1652,7 +1654,7 @@ export default function RealtimeChart({
                           {Number(
                             transportirData?.stock?.closingStock || 0,
                           ).toLocaleString("id-ID")}{" "}
-                          BBTUD
+                          MMBTU
                         </span>
                       </div>
                     </div>
@@ -1670,7 +1672,7 @@ export default function RealtimeChart({
                       left: 5,
                       bottom:
                         period === "1M" ||
-                        (period === "3Y" && intervalMode === "Hari")
+                          (period === "3Y" && intervalMode === "Hari")
                           ? 50
                           : 10,
                     }}
@@ -1692,7 +1694,7 @@ export default function RealtimeChart({
                       }
                       height={
                         period === "1M" ||
-                        (period === "3Y" && intervalMode === "Hari")
+                          (period === "3Y" && intervalMode === "Hari")
                           ? 60
                           : period === "3Y" && intervalMode === "Bulan"
                             ? 50
@@ -1826,11 +1828,10 @@ export default function RealtimeChart({
                 {seriesKeys.length > 0 && (
                   <div className="mt-3">
                     <div
-                      className={`flex flex-wrap justify-center gap-x-5 gap-y-2 px-3 py-2.5 rounded-lg bg-gray-50/80 border border-gray-100 ${
-                        seriesKeys.length > 10
-                          ? "max-h-[80px] overflow-y-auto"
-                          : ""
-                      }`}
+                      className={`flex flex-wrap justify-center gap-x-5 gap-y-2 px-3 py-2.5 rounded-lg bg-gray-50/80 border border-gray-100 ${seriesKeys.length > 10
+                        ? "max-h-[80px] overflow-y-auto"
+                        : ""
+                        }`}
                     >
                       {seriesKeys.map((key) => (
                         <div
@@ -2076,29 +2077,29 @@ export default function RealtimeChart({
             {(chartMode === "transportir" ||
               filterType == "Pembangkit" ||
               pemasok) && (
-              <FilterAutocomplete
-                label="Pembangkit"
-                options={pembangkitOptions}
-                value={pembangkit}
-                onChange={(val) => {
-                  setPembangkit(val);
-                  if (onPembangkitChange) {
-                    const found = filtersData?.pembangkit?.find(
-                      (p: FilterOption) => {
-                        const pName =
-                          p.commodity?.toUpperCase() === "LNG"
-                            ? `${p.name} (LNG)`
-                            : p.name;
-                        return pName === val;
-                      },
-                    );
-                    setSelectedPembangkitId(found?.id ?? undefined);
-                    onPembangkitChange(found?.id ?? null);
-                  }
-                }}
-                placeholder="Pilih Pembangkit"
-              />
-            )}
+                <FilterAutocomplete
+                  label="Pembangkit"
+                  options={pembangkitOptions}
+                  value={pembangkit}
+                  onChange={(val) => {
+                    setPembangkit(val);
+                    if (onPembangkitChange) {
+                      const found = filtersData?.pembangkit?.find(
+                        (p: FilterOption) => {
+                          const pName =
+                            p.commodity?.toUpperCase() === "LNG"
+                              ? `${p.name} (LNG)`
+                              : p.name;
+                          return pName === val;
+                        },
+                      );
+                      setSelectedPembangkitId(found?.id ?? undefined);
+                      onPembangkitChange(found?.id ?? null);
+                    }
+                  }}
+                  placeholder="Pilih Pembangkit"
+                />
+              )}
             {chartMode !== "transportir" &&
               pembangkit &&
               (!pemasok ||
@@ -2200,11 +2201,10 @@ export default function RealtimeChart({
                       ].map((item) => (
                         <button
                           key={item.label}
-                          className={`px-3 py-2 text-sm font-medium rounded-md transition-colors text-center ${
-                            period === item.val
-                              ? "bg-primary text-white shadow-sm"
-                              : "bg-gray-50 text-gray-600 hover:bg-gray-100"
-                          }`}
+                          className={`px-3 py-2 text-sm font-medium rounded-md transition-colors text-center ${period === item.val
+                            ? "bg-primary text-white shadow-sm"
+                            : "bg-gray-50 text-gray-600 hover:bg-gray-100"
+                            }`}
                           onClick={() => {
                             setPeriod(item.val);
                             // Sensible default interval based on period
@@ -2269,11 +2269,10 @@ export default function RealtimeChart({
                           return (
                             <button
                               key={mode}
-                              className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
-                                intervalMode === mode
-                                  ? "text-white shadow-sm"
-                                  : "bg-gray-50 text-gray-600 hover:bg-gray-100"
-                              }`}
+                              className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${intervalMode === mode
+                                ? "text-white shadow-sm"
+                                : "bg-gray-50 text-gray-600 hover:bg-gray-100"
+                                }`}
                               style={
                                 intervalMode === mode
                                   ? { backgroundColor: "var(--theme-primary)" }
@@ -2340,9 +2339,9 @@ export default function RealtimeChart({
                             color: "var(--theme-primary)",
                           },
                           "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track":
-                            {
-                              backgroundColor: "var(--theme-primary)",
-                            },
+                          {
+                            backgroundColor: "var(--theme-primary)",
+                          },
                         }}
                       />
                     </div>
@@ -2358,9 +2357,9 @@ export default function RealtimeChart({
                             color: "var(--theme-primary)",
                           },
                           "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track":
-                            {
-                              backgroundColor: "var(--theme-primary)",
-                            },
+                          {
+                            backgroundColor: "var(--theme-primary)",
+                          },
                         }}
                       />
                     </div>
@@ -2376,9 +2375,9 @@ export default function RealtimeChart({
                             color: "var(--theme-primary)",
                           },
                           "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track":
-                            {
-                              backgroundColor: "var(--theme-primary)",
-                            },
+                          {
+                            backgroundColor: "var(--theme-primary)",
+                          },
                         }}
                       />
                     </div>
