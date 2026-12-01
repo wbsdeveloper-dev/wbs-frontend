@@ -704,7 +704,7 @@ export default function EditBbmDataTable({
           )}
           {(filters.startMonth || filters.endMonth) && (
             <FilterTag
-              label={`Bulan: ${filters.startMonth || "..."} - ${filters.endMonth || "..."}`}
+              label={`Bulan: (${filters.startMonth || "..."}) - (${filters.endMonth || "..."})`}
               onRemove={() => {
                 setLocalStartMonth("");
                 setLocalEndMonth("");
