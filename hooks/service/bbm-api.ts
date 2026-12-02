@@ -45,8 +45,38 @@ export const bbmKeys = {
   all: ["bbm"] as const,
   monthly: () => [...bbmKeys.all, "monthly"] as const,
   bulk: () => [...bbmKeys.all, "bulk"] as const,
-  nationalTrend: (jenisData: string[] | undefined, category: string, startDate?: string, endDate?: string, region?: string | null, unit?: string | null, upk?: string | null, moda?: string | null, modeGrafik?: string | null, jenisKit?: string | null, pembangkit?: string | null, tbbm?: string | null, product?: string | null) => 
-    [...bbmKeys.all, "national-trend", jenisData, category, startDate, endDate, region, unit, upk, moda, modeGrafik, jenisKit, pembangkit, tbbm, product] as const,
+  nationalTrend: (
+    jenisData: string[] | undefined,
+    category: string,
+    startDate?: string,
+    endDate?: string,
+    region?: string | null,
+    unit?: string | null,
+    upk?: string | null,
+    moda?: string | null,
+    modeGrafik?: string | null,
+    jenisKit?: string | null,
+    pembangkit?: string | null,
+    tbbm?: string | null,
+    product?: string | null,
+  ) =>
+    [
+      ...bbmKeys.all,
+      "national-trend",
+      jenisData,
+      category,
+      startDate,
+      endDate,
+      region,
+      unit,
+      upk,
+      moda,
+      modeGrafik,
+      jenisKit,
+      pembangkit,
+      tbbm,
+      product,
+    ] as const,
 };
 
 export async function getBbmMonthly(): Promise<BbmRecord[]> {
@@ -88,7 +118,7 @@ export function useBbmMonthly(options?: Partial<UseQueryOptions<BbmRecord[]>>) {
 export async function getNationalTrend(
   jenisData: string[] | undefined,
   category: string,
-  startDate?: string, 
+  startDate?: string,
   endDate?: string,
   region?: string | null,
   unit?: string | null,
@@ -98,11 +128,20 @@ export async function getNationalTrend(
   jenisKit?: string | null,
   pembangkit?: string | null,
   tbbm?: string | null,
-  product?: string | null
-): Promise<Array<{ year: number; month: number; product?: string; mode_value?: string; total_volume: string; jenis_data?: string; }>> {
+  product?: string | null,
+): Promise<
+  Array<{
+    year: number;
+    month: number;
+    product?: string;
+    mode_value?: string;
+    total_volume: string;
+    jenis_data?: string;
+  }>
+> {
   let url = `${DASHBOARD_API_HOST}/bbm-monthly/national-trend?category=${encodeURIComponent(category)}`;
   if (jenisData && jenisData.length > 0) {
-    jenisData.forEach(jd => {
+    jenisData.forEach((jd) => {
       url += `&jenisData=${encodeURIComponent(jd)}`;
     });
   }
@@ -142,7 +181,7 @@ export async function getNationalTrend(
 export function useNationalTrend(
   jenisData: string[] | undefined,
   category: string,
-  startDate?: string, 
+  startDate?: string,
   endDate?: string,
   region?: string | null,
   unit?: string | null,
@@ -153,11 +192,51 @@ export function useNationalTrend(
   pembangkit?: string | null,
   tbbm?: string | null,
   product?: string | null,
-  options?: Partial<UseQueryOptions<Array<{ year: number; month: number; product?: string; mode_value?: string; total_volume: string; jenis_data?: string; }>>>
+  options?: Partial<
+    UseQueryOptions<
+      Array<{
+        year: number;
+        month: number;
+        product?: string;
+        mode_value?: string;
+        total_volume: string;
+        jenis_data?: string;
+      }>
+    >
+  >,
 ) {
   return useQuery({
-    queryKey: bbmKeys.nationalTrend(jenisData, category, startDate, endDate, region, unit, upk, moda, modeGrafik, jenisKit, pembangkit, tbbm, product),
-    queryFn: () => getNationalTrend(jenisData, category, startDate, endDate, region, unit, upk, moda, modeGrafik, jenisKit, pembangkit, tbbm, product),
+    queryKey: bbmKeys.nationalTrend(
+      jenisData,
+      category,
+      startDate,
+      endDate,
+      region,
+      unit,
+      upk,
+      moda,
+      modeGrafik,
+      jenisKit,
+      pembangkit,
+      tbbm,
+      product,
+    ),
+    queryFn: () =>
+      getNationalTrend(
+        jenisData,
+        category,
+        startDate,
+        endDate,
+        region,
+        unit,
+        upk,
+        moda,
+        modeGrafik,
+        jenisKit,
+        pembangkit,
+        tbbm,
+        product,
+      ),
     ...options,
   });
 }
@@ -237,7 +316,13 @@ export async function createBbmMonthlyBulk(
 }
 
 export function useCreateBbmMonthlyBulk(
-  options?: Partial<UseMutationOptions<{ count: number; inserted: boolean }, Error, CreateBbmPayload[]>>,
+  options?: Partial<
+    UseMutationOptions<
+      { count: number; inserted: boolean },
+      Error,
+      CreateBbmPayload[]
+    >
+  >,
 ) {
   const qc = useQueryClient();
   return useMutation({
@@ -273,7 +358,10 @@ export async function getBbmMonthlyById(id: string): Promise<BbmRecord> {
   return body.data as BbmRecord;
 }
 
-export function useBbmMonthlyById(id: string, options?: Partial<UseQueryOptions<BbmRecord>>) {
+export function useBbmMonthlyById(
+  id: string,
+  options?: Partial<UseQueryOptions<BbmRecord>>,
+) {
   return useQuery({
     queryKey: [...bbmKeys.all, "detail", id],
     queryFn: () => getBbmMonthlyById(id),
@@ -282,7 +370,10 @@ export function useBbmMonthlyById(id: string, options?: Partial<UseQueryOptions<
   });
 }
 
-export async function updateBbmMonthly(id: string, payload: Partial<CreateBbmPayload>): Promise<BbmRecord> {
+export async function updateBbmMonthly(
+  id: string,
+  payload: Partial<CreateBbmPayload>,
+): Promise<BbmRecord> {
   const url = `${DASHBOARD_API_HOST}/bbm-monthly/${id}`;
   const accessToken = getAccessToken();
 
@@ -308,7 +399,13 @@ export async function updateBbmMonthly(id: string, payload: Partial<CreateBbmPay
 }
 
 export function useUpdateBbmMonthly(
-  options?: Partial<UseMutationOptions<BbmRecord, Error, { id: string; payload: Partial<CreateBbmPayload> }>>,
+  options?: Partial<
+    UseMutationOptions<
+      BbmRecord,
+      Error,
+      { id: string; payload: Partial<CreateBbmPayload> }
+    >
+  >,
 ) {
   const qc = useQueryClient();
   return useMutation({
@@ -442,13 +539,16 @@ export function useTopPembangkit(
 // ────────────────────────────────────────────
 
 export interface BbmRealizationByModaResponse {
-  chartData: Array<Record<string, unknown> & {
-    reportDate?: string;
-    name?: string;
-    total: number;
-    cumulative?: number;
-    nomination?: number;
-  }>;
+  chartData: Array<
+    Record<string, unknown> & {
+      reportDate?: string;
+      name?: string;
+      total: number;
+      cumulative?: number;
+      nomination?: number;
+      productsByModa?: Record<string, Record<string, number>>;
+    }
+  >;
   modaKeys?: string[];
   modas?: string[];
   nomination?: number;
@@ -484,7 +584,9 @@ export async function getRealizationByModa(
 
   const body = await res.json();
   if (!body.success) {
-    throw new Error(body.message || "Unknown error fetching realization-by-moda");
+    throw new Error(
+      body.message || "Unknown error fetching realization-by-moda",
+    );
   }
 
   return body.data as BbmRealizationByModaResponse;
@@ -572,8 +674,13 @@ export async function getBbmSitesSummary(filters?: {
 }
 
 export function useBbmSitesSummary(
-  filters?: { moda?: string; product?: string; startDate?: string; endDate?: string },
-  options?: Partial<UseQueryOptions<BbmSiteSummary[]>>
+  filters?: {
+    moda?: string;
+    product?: string;
+    startDate?: string;
+    endDate?: string;
+  },
+  options?: Partial<UseQueryOptions<BbmSiteSummary[]>>,
 ) {
   return useQuery({
     queryKey: [...bbmKeys.all, "sites-summary", filters],

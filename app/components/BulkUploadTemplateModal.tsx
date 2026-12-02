@@ -10,13 +10,14 @@ import {
   Loader2,
   Save,
   Check,
-  AlertCircle
+  AlertCircle,
 } from "lucide-react";
 import * as XLSX from "xlsx";
 import { useBulkUpsertKertasKerjaTemplates } from "@/hooks/service/kertas-kerja-api";
 
 type Props = {
   plants: any[];
+  kits: any[];
   suppliers: any[];
   products: any[];
   modas: any[];
@@ -28,6 +29,10 @@ interface ParsedTemplateRow {
   site_id: string | null;
   site_name: string;
   site_valid: boolean;
+
+  kit_id: string | null;
+  kit_name: string;
+  kit_valid: boolean;
 
   supplier_id: string | null;
   supplier_name: string;
@@ -54,11 +59,12 @@ interface ParsedTemplateRow {
 
 export default function BulkUploadTemplateModal({
   plants,
+  kits,
   suppliers,
   products,
   modas,
   setOpenModal,
-  onSuccess
+  onSuccess,
 }: Props) {
   const [file, setFile] = useState<File | null>(null);
   const [parsedRows, setParsedRows] = useState<ParsedTemplateRow[]>([]);
@@ -132,7 +138,9 @@ export default function BulkUploadTemplateModal({
           });
 
           if (jsonData.length < 2) {
-            setError("Format file tidak sesuai (harus ada minimal baris header dan satu baris data).");
+            setError(
+              "Format file tidak sesuai (harus ada minimal baris header dan satu baris data).",
+            );
             return;
           }
 
@@ -143,23 +151,48 @@ export default function BulkUploadTemplateModal({
             if (cell) {
               const label = String(cell).toLowerCase().trim();
               if (label.includes("pembangkit")) colMap["site"] = idx;
-              else if (label.includes("tbbm") || label.includes("supplier") || label.includes("pemasok")) colMap["supplier"] = idx;
-              else if (label.includes("produk") || label.includes("product") || label.includes("bbm")) colMap["product"] = idx;
+              else if (label.includes("jenis kit") || label === "kit")
+                colMap["kit"] = idx;
+              else if (
+                label.includes("tbbm") ||
+                label.includes("supplier") ||
+                label.includes("pemasok")
+              )
+                colMap["supplier"] = idx;
+              else if (
+                label.includes("produk") ||
+                label.includes("product") ||
+                label.includes("bbm")
+              )
+                colMap["product"] = idx;
               else if (label.includes("moda")) colMap["moda"] = idx;
               else if (label.includes("jarak")) colMap["distance"] = idx;
-              else if (label.includes("est. waktu") || label.includes("pengiriman") || label.includes("delivery")) colMap["delivery_time"] = idx;
+              else if (
+                label.includes("est. waktu") ||
+                label.includes("pengiriman") ||
+                label.includes("delivery")
+              )
+                colMap["delivery_time"] = idx;
               else if (label.includes("hop min")) colMap["hop_min"] = idx;
-              else if (label.includes("pemakaian") || label.includes("rata")) colMap["average_usage"] = idx;
-              else if (label.includes("ongkos") || label.includes("freight") || label.includes("biaya")) colMap["freight_costs"] = idx;
+              else if (label.includes("pemakaian") || label.includes("rata"))
+                colMap["average_usage"] = idx;
+              else if (
+                label.includes("ongkos") ||
+                label.includes("freight") ||
+                label.includes("biaya")
+              )
+                colMap["freight_costs"] = idx;
               else if (label.includes("status")) colMap["status"] = idx;
             }
           });
 
           // Verify required columns
-          const required = ["site", "supplier", "product", "moda"];
+          const required = ["site", "kit", "supplier", "product", "moda"];
           const missing = required.filter((key) => colMap[key] === undefined);
           if (missing.length > 0) {
-            setError(`Kolom wajib tidak ditemukan: ${missing.map(m => m.toUpperCase()).join(", ")}`);
+            setError(
+              `Kolom wajib tidak ditemukan: ${missing.map((m) => m.toUpperCase()).join(", ")}`,
+            );
             return;
           }
 
@@ -169,51 +202,116 @@ export default function BulkUploadTemplateModal({
             if (!row || row.length === 0) continue;
 
             // If all fields are null or empty, skip row
-            if (row.every((cell) => cell === null || String(cell).trim() === "")) continue;
+            if (
+              row.every((cell) => cell === null || String(cell).trim() === "")
+            )
+              continue;
 
             const siteNameRaw = String(row[colMap["site"]] || "").trim();
-            const supplierNameRaw = String(row[colMap["supplier"]] || "").trim();
+            const kitNameRaw = String(row[colMap["kit"]] || "").trim();
+            const supplierNameRaw = String(
+              row[colMap["supplier"]] || "",
+            ).trim();
             const productNameRaw = String(row[colMap["product"]] || "").trim();
             const modaNameRaw = String(row[colMap["moda"]] || "").trim();
 
-            if (!siteNameRaw && !supplierNameRaw && !productNameRaw && !modaNameRaw) {
+            if (
+              !siteNameRaw &&
+              !kitNameRaw &&
+              !supplierNameRaw &&
+              !productNameRaw &&
+              !modaNameRaw
+            ) {
               continue; // Skip empty row
             }
 
             // Lookups (case-insensitive, trimmed)
             const matchedSite = plants.find(
-              (p: any) => p.name.toLowerCase().trim() === siteNameRaw.toLowerCase()
+              (p: any) =>
+                p.name.toLowerCase().trim() === siteNameRaw.toLowerCase(),
+            );
+            const matchedKit = kits.find(
+              (kit: any) =>
+                kit.name.toLowerCase().trim() === kitNameRaw.toLowerCase(),
             );
             const matchedSupplier = suppliers.find(
-              (s: any) => s.name.toLowerCase().trim() === supplierNameRaw.toLowerCase()
+              (s: any) =>
+                s.name.toLowerCase().trim() === supplierNameRaw.toLowerCase(),
             );
             const matchedProduct = products.find(
-              (pr: any) => pr.name.toLowerCase().trim() === productNameRaw.toLowerCase()
+              (pr: any) =>
+                pr.name.toLowerCase().trim() === productNameRaw.toLowerCase(),
             );
             const matchedModa = modas.find(
-              (m: any) => m.name.toLowerCase().trim() === modaNameRaw.toLowerCase()
+              (m: any) =>
+                m.name.toLowerCase().trim() === modaNameRaw.toLowerCase(),
             );
 
             // Error tracking
             const errors: string[] = [];
-            if (!matchedSite) errors.push(`Pembangkit "${siteNameRaw || 'Empty'}" tidak ditemukan di database.`);
-            if (!matchedSupplier) errors.push(`TBBM "${supplierNameRaw || 'Empty'}" tidak ditemukan di database.`);
-            if (!matchedProduct) errors.push(`Produk "${productNameRaw || 'Empty'}" tidak ditemukan di database.`);
-            if (!matchedModa) errors.push(`Moda "${modaNameRaw || 'Empty'}" tidak ditemukan di database.`);
+            if (!matchedSite)
+              errors.push(
+                `Pembangkit "${siteNameRaw || "Empty"}" tidak ditemukan di database.`,
+              );
+            if (!matchedKit)
+              errors.push(
+                `Jenis KIT "${kitNameRaw || "Empty"}" tidak ditemukan di database.`,
+              );
+            if (!matchedSupplier)
+              errors.push(
+                `TBBM "${supplierNameRaw || "Empty"}" tidak ditemukan di database.`,
+              );
+            if (!matchedProduct)
+              errors.push(
+                `Produk "${productNameRaw || "Empty"}" tidak ditemukan di database.`,
+              );
+            if (!matchedModa)
+              errors.push(
+                `Moda "${modaNameRaw || "Empty"}" tidak ditemukan di database.`,
+              );
 
-            const distanceVal = colMap["distance"] !== undefined ? parseExcelNumber(row[colMap["distance"]]) : null;
-            const deliveryTimeVal = colMap["delivery_time"] !== undefined ? parseExcelNumber(row[colMap["delivery_time"]]) : null;
-            const hopMinVal = colMap["hop_min"] !== undefined ? parseExcelNumber(row[colMap["hop_min"]]) : null;
-            const averageUsageVal = colMap["average_usage"] !== undefined ? parseExcelNumber(row[colMap["average_usage"]]) : null;
-            const freightCostsVal = colMap["freight_costs"] !== undefined ? parseExcelNumber(row[colMap["freight_costs"]]) : null;
+            const distanceVal =
+              colMap["distance"] !== undefined
+                ? parseExcelNumber(row[colMap["distance"]])
+                : null;
+            const deliveryTimeVal =
+              colMap["delivery_time"] !== undefined
+                ? parseExcelNumber(row[colMap["delivery_time"]])
+                : null;
+            const hopMinVal =
+              colMap["hop_min"] !== undefined
+                ? parseExcelNumber(row[colMap["hop_min"]])
+                : null;
+            const averageUsageVal =
+              colMap["average_usage"] !== undefined
+                ? parseExcelNumber(row[colMap["average_usage"]])
+                : null;
+            const freightCostsVal =
+              colMap["freight_costs"] !== undefined
+                ? parseExcelNumber(row[colMap["freight_costs"]])
+                : null;
 
-            const statusStr = colMap["status"] !== undefined ? String(row[colMap["status"]] || "").toLowerCase().trim() : "aktif";
-            const isActive = statusStr === "aktif" || statusStr === "active" || statusStr === "true" || statusStr === "yes" || statusStr === "1";
+            const statusStr =
+              colMap["status"] !== undefined
+                ? String(row[colMap["status"]] || "")
+                    .toLowerCase()
+                    .trim()
+                : "aktif";
+            const isActive =
+              statusStr === "aktif" ||
+              statusStr === "active" ||
+              statusStr === "true" ||
+              statusStr === "yes" ||
+              statusStr === "1";
 
             rows.push({
               site_id: matchedSite?.id || null,
               site_name: siteNameRaw,
               site_valid: !!matchedSite,
+
+              kit_id: matchedKit?.id || null,
+              kit_name: kitNameRaw,
+              kit_valid: !!matchedKit,
 
               supplier_id: matchedSupplier?.id || null,
               supplier_name: supplierNameRaw,
@@ -239,7 +337,9 @@ export default function BulkUploadTemplateModal({
           }
 
           if (rows.length === 0) {
-            setError("Tidak ada data template yang valid ditemukan. Cek isi file Anda.");
+            setError(
+              "Tidak ada data template yang valid ditemukan. Cek isi file Anda.",
+            );
             return;
           }
 
@@ -274,6 +374,7 @@ export default function BulkUploadTemplateModal({
     try {
       const payload = validRows.map((r) => ({
         site_id: r.site_id,
+        kit_id: r.kit_id,
         supplier_id: r.supplier_id,
         product_id: r.product_id,
         moda_id: r.moda_id,
@@ -327,7 +428,8 @@ export default function BulkUploadTemplateModal({
               Bulk Upload Template Kertas Kerja
             </h2>
             <p className="text-sm text-gray-500 mt-1">
-              Unggah template konfigurasi Kertas Kerja. Hanya data dengan parameter valid yang akan disimpan.
+              Unggah template konfigurasi Kertas Kerja. Hanya data dengan
+              parameter valid yang akan disimpan.
             </p>
           </div>
           <button
@@ -349,7 +451,10 @@ export default function BulkUploadTemplateModal({
 
           {showSuccess && (
             <div className="mb-6 flex gap-3 p-4 bg-green-50 text-green-700 rounded-xl border border-green-100 items-center">
-              <CheckCircle2 size={24} className="shrink-0 text-green-600 animate-bounce" />
+              <CheckCircle2
+                size={24}
+                className="shrink-0 text-green-600 animate-bounce"
+              />
               <div className="font-semibold text-lg">
                 Berhasil menyimpan data template ke database!
               </div>
@@ -435,7 +540,10 @@ export default function BulkUploadTemplateModal({
                     Informasi Validasi Data
                   </h3>
                   <p className="text-xs text-gray-600">
-                    Baris dengan parameter yang tidak terdaftar di database (bertanda merah <span className="inline-block w-2.5 h-2.5 bg-red-100 border border-red-300 rounded-full"></span>) <strong>tidak akan disimpan</strong>.
+                    Baris dengan parameter yang tidak terdaftar di database
+                    (bertanda merah{" "}
+                    <span className="inline-block w-2.5 h-2.5 bg-red-100 border border-red-300 rounded-full"></span>
+                    ) <strong>tidak akan disimpan</strong>.
                   </p>
                 </div>
                 <div className="flex gap-3">
@@ -456,17 +564,42 @@ export default function BulkUploadTemplateModal({
                   <table className="w-full text-xs text-left">
                     <thead className="bg-gray-50 border-b border-gray-200 sticky top-0">
                       <tr>
-                        <th className="px-4 py-3 font-semibold text-gray-700 w-12 text-center">No</th>
-                        <th className="px-4 py-3 font-semibold text-gray-700">Pembangkit</th>
-                        <th className="px-4 py-3 font-semibold text-gray-700">TBBM</th>
-                        <th className="px-4 py-3 font-semibold text-gray-700">Produk</th>
-                        <th className="px-4 py-3 font-semibold text-gray-700">Moda</th>
-                        <th className="px-3 py-3 font-semibold text-gray-700 text-center">Jarak (km)</th>
-                        <th className="px-3 py-3 font-semibold text-gray-700 text-center">Est. Kirim</th>
-                        <th className="px-3 py-3 font-semibold text-gray-700 text-center">Min HOP</th>
-                        <th className="px-3 py-3 font-semibold text-gray-700 text-center">Pemakaian</th>
-                        <th className="px-3 py-3 font-semibold text-gray-700 text-right">Ongkos</th>
-                        <th className="px-4 py-3 font-semibold text-gray-700 text-center">Status</th>
+                        <th className="px-4 py-3 font-semibold text-gray-700 w-12 text-center">
+                          No
+                        </th>
+                        <th className="px-4 py-3 font-semibold text-gray-700">
+                          Pembangkit
+                        </th>
+                        <th className="px-4 py-3 font-semibold text-gray-700">
+                          Jenis KIT
+                        </th>
+                        <th className="px-4 py-3 font-semibold text-gray-700">
+                          TBBM
+                        </th>
+                        <th className="px-4 py-3 font-semibold text-gray-700">
+                          Produk
+                        </th>
+                        <th className="px-4 py-3 font-semibold text-gray-700">
+                          Moda
+                        </th>
+                        <th className="px-3 py-3 font-semibold text-gray-700 text-center">
+                          Jarak (km)
+                        </th>
+                        <th className="px-3 py-3 font-semibold text-gray-700 text-center">
+                          Est. Kirim
+                        </th>
+                        <th className="px-3 py-3 font-semibold text-gray-700 text-center">
+                          Min HOP
+                        </th>
+                        <th className="px-3 py-3 font-semibold text-gray-700 text-center">
+                          Pemakaian
+                        </th>
+                        <th className="px-3 py-3 font-semibold text-gray-700 text-right">
+                          Ongkos
+                        </th>
+                        <th className="px-4 py-3 font-semibold text-gray-700 text-center">
+                          Status
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
@@ -483,27 +616,86 @@ export default function BulkUploadTemplateModal({
                           <td className="px-4 py-3">
                             <div className="flex items-center gap-1.5">
                               {row.site_valid ? (
-                                <Check size={14} className="text-green-500 shrink-0" />
+                                <Check
+                                  size={14}
+                                  className="text-green-500 shrink-0"
+                                />
                               ) : (
-                                <span title="Pembangkit tidak terdaftar" className="shrink-0 flex items-center">
-                                  <AlertCircle size={14} className="text-red-500" />
+                                <span
+                                  title="Pembangkit tidak terdaftar"
+                                  className="shrink-0 flex items-center"
+                                >
+                                  <AlertCircle
+                                    size={14}
+                                    className="text-red-500"
+                                  />
                                 </span>
                               )}
-                              <span className={row.site_valid ? "text-gray-900" : "text-red-700 font-medium"}>
+                              <span
+                                className={
+                                  row.site_valid
+                                    ? "text-gray-900"
+                                    : "text-red-700 font-medium"
+                                }
+                              >
                                 {row.site_name}
                               </span>
                             </div>
                           </td>
                           <td className="px-4 py-3">
                             <div className="flex items-center gap-1.5">
-                              {row.supplier_valid ? (
-                                <Check size={14} className="text-green-500 shrink-0" />
+                              {row.kit_valid ? (
+                                <Check
+                                  size={14}
+                                  className="text-green-500 shrink-0"
+                                />
                               ) : (
-                                <span title="TBBM tidak terdaftar" className="shrink-0 flex items-center">
-                                  <AlertCircle size={14} className="text-red-500" />
+                                <span
+                                  title="Jenis KIT tidak terdaftar"
+                                  className="shrink-0 flex items-center"
+                                >
+                                  <AlertCircle
+                                    size={14}
+                                    className="text-red-500"
+                                  />
                                 </span>
                               )}
-                              <span className={row.supplier_valid ? "text-gray-900" : "text-red-700 font-medium"}>
+                              <span
+                                className={
+                                  row.kit_valid
+                                    ? "text-gray-900"
+                                    : "text-red-700 font-medium"
+                                }
+                              >
+                                {row.kit_name}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-1.5">
+                              {row.supplier_valid ? (
+                                <Check
+                                  size={14}
+                                  className="text-green-500 shrink-0"
+                                />
+                              ) : (
+                                <span
+                                  title="TBBM tidak terdaftar"
+                                  className="shrink-0 flex items-center"
+                                >
+                                  <AlertCircle
+                                    size={14}
+                                    className="text-red-500"
+                                  />
+                                </span>
+                              )}
+                              <span
+                                className={
+                                  row.supplier_valid
+                                    ? "text-gray-900"
+                                    : "text-red-700 font-medium"
+                                }
+                              >
                                 {row.supplier_name}
                               </span>
                             </div>
@@ -511,13 +703,28 @@ export default function BulkUploadTemplateModal({
                           <td className="px-4 py-3">
                             <div className="flex items-center gap-1.5">
                               {row.product_valid ? (
-                                <Check size={14} className="text-green-500 shrink-0" />
+                                <Check
+                                  size={14}
+                                  className="text-green-500 shrink-0"
+                                />
                               ) : (
-                                <span title="Produk tidak terdaftar" className="shrink-0 flex items-center">
-                                  <AlertCircle size={14} className="text-red-500" />
+                                <span
+                                  title="Produk tidak terdaftar"
+                                  className="shrink-0 flex items-center"
+                                >
+                                  <AlertCircle
+                                    size={14}
+                                    className="text-red-500"
+                                  />
                                 </span>
                               )}
-                              <span className={row.product_valid ? "text-gray-900" : "text-red-700 font-medium"}>
+                              <span
+                                className={
+                                  row.product_valid
+                                    ? "text-gray-900"
+                                    : "text-red-700 font-medium"
+                                }
+                              >
                                 {row.product_name}
                               </span>
                             </div>
@@ -525,13 +732,28 @@ export default function BulkUploadTemplateModal({
                           <td className="px-4 py-3">
                             <div className="flex items-center gap-1.5">
                               {row.moda_valid ? (
-                                <Check size={14} className="text-green-500 shrink-0" />
+                                <Check
+                                  size={14}
+                                  className="text-green-500 shrink-0"
+                                />
                               ) : (
-                                <span title="Moda tidak terdaftar" className="shrink-0 flex items-center">
-                                  <AlertCircle size={14} className="text-red-500" />
+                                <span
+                                  title="Moda tidak terdaftar"
+                                  className="shrink-0 flex items-center"
+                                >
+                                  <AlertCircle
+                                    size={14}
+                                    className="text-red-500"
+                                  />
                                 </span>
                               )}
-                              <span className={row.moda_valid ? "text-gray-900" : "text-red-700 font-medium"}>
+                              <span
+                                className={
+                                  row.moda_valid
+                                    ? "text-gray-900"
+                                    : "text-red-700 font-medium"
+                                }
+                              >
                                 {row.moda_name}
                               </span>
                             </div>
@@ -553,7 +775,7 @@ export default function BulkUploadTemplateModal({
                               ? new Intl.NumberFormat("id-ID", {
                                   style: "currency",
                                   currency: "IDR",
-                                  maximumFractionDigits: 0
+                                  maximumFractionDigits: 0,
                                 }).format(row.freight_costs)
                               : "-"}
                           </td>

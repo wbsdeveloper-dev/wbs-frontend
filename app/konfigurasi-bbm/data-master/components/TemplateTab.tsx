@@ -8,6 +8,8 @@ import {
   Search,
   FileSpreadsheet,
   Upload,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { Modal } from "@/app/components/ui";
 import {
@@ -40,6 +42,7 @@ export default function TemplateTab() {
   const { data: dropdowns, isLoading: isDropdownsLoading } = useDropdowns();
   const { data: products = [] } = useKertasKerjaMaster("master_product");
   const { data: modas = [] } = useKertasKerjaMaster("master_moda");
+  const { data: kits = [] } = useKertasKerjaMaster("master_jenis_kit", "BBM");
 
   const sites = dropdowns?.plants || [];
   const suppliers = dropdowns?.suppliers || [];
@@ -59,6 +62,7 @@ export default function TemplateTab() {
 
   const [formData, setFormData] = useState({
     site_id: "",
+    kit_id: "",
     supplier_id: "",
     product_id: "",
     moda_id: "",
@@ -71,6 +75,8 @@ export default function TemplateTab() {
   });
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   const filteredData = React.useMemo(() => {
     if (!searchQuery) return data;
@@ -78,16 +84,31 @@ export default function TemplateTab() {
     return data.filter(
       (item: any) =>
         (item.site_name?.toLowerCase() || "").includes(query) ||
+        (item.kit_name?.toLowerCase() || "").includes(query) ||
         (item.supplier_name?.toLowerCase() || "").includes(query) ||
         (item.product_name?.toLowerCase() || "").includes(query) ||
         (item.moda_name?.toLowerCase() || "").includes(query),
     );
   }, [data, searchQuery]);
 
+  const totalPages = Math.max(1, Math.ceil(filteredData.length / itemsPerPage));
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const paginatedData = filteredData.slice(
+    startIndex,
+    startIndex + itemsPerPage,
+  );
+
+  React.useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
   const handleOpenModal = (item?: any) => {
     setEditingItem(item || null);
     setFormData({
       site_id: item?.site_id || "",
+      kit_id: item?.kit_id || "",
       supplier_id: item?.supplier_id || "",
       product_id: item?.product_id || "",
       moda_id: item?.moda_id || "",
@@ -159,7 +180,10 @@ export default function TemplateTab() {
               type="text"
               placeholder="Cari template..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setCurrentPage(1);
+              }}
               className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-gray-300 rounded-lg text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
             />
           </div>
@@ -213,6 +237,9 @@ export default function TemplateTab() {
                     Pembangkit
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                    Jenis KIT
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
                     TBBM
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
@@ -245,16 +272,19 @@ export default function TemplateTab() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 bg-white">
-                {filteredData.map((item: any, index: number) => (
+                {paginatedData.map((item: any, index: number) => (
                   <tr
                     key={item.id}
                     className="hover:bg-gray-50/80 transition-colors"
                   >
                     <td className="px-4 py-3 text-center text-gray-700">
-                      {index + 1}
+                      {startIndex + index + 1}
                     </td>
                     <td className="px-4 py-3 text-gray-900 font-medium">
                       {item.site_name || "-"}
+                    </td>
+                    <td className="px-4 py-3 text-gray-600">
+                      {item.kit_name || "-"}
                     </td>
                     <td className="px-4 py-3 text-gray-600">
                       {item.supplier_name || "-"}
@@ -320,7 +350,7 @@ export default function TemplateTab() {
                 {filteredData.length === 0 && (
                   <tr>
                     <td
-                      colSpan={12}
+                      colSpan={13}
                       className="px-4 py-16 text-center text-gray-500"
                     >
                       Tidak ada data template yang ditemukan
@@ -330,6 +360,93 @@ export default function TemplateTab() {
               </tbody>
             </table>
           </div>
+
+          {filteredData.length > 0 && (
+            <div className="px-4 py-3 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between bg-white gap-4">
+              <div className="flex items-center gap-4 text-sm text-gray-500">
+                <span>
+                  Menampilkan {startIndex + 1}-
+                  {Math.min(startIndex + itemsPerPage, filteredData.length)}{" "}
+                  dari {filteredData.length} data
+                </span>
+                <div className="flex items-center gap-2">
+                  <label htmlFor="template-items-per-page">Baris:</label>
+                  <select
+                    id="template-items-per-page"
+                    value={itemsPerPage}
+                    onChange={(e) => {
+                      setItemsPerPage(Number(e.target.value));
+                      setCurrentPage(1);
+                    }}
+                    className="border border-gray-300 rounded-md py-1 px-2 bg-white text-gray-700 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
+                  >
+                    <option value={10}>10</option>
+                    <option value={20}>20</option>
+                    <option value={50}>50</option>
+                    <option value={100}>100</option>
+                  </select>
+                </div>
+              </div>
+
+              {totalPages > 1 && (
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCurrentPage((page) => Math.max(1, page - 1))
+                    }
+                    disabled={currentPage === 1}
+                    className="p-1 rounded text-gray-500 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
+                    aria-label="Halaman sebelumnya"
+                  >
+                    <ChevronLeft size={16} />
+                  </button>
+
+                  {Array.from({ length: totalPages }, (_, index) => index + 1)
+                    .filter(
+                      (page) =>
+                        page === 1 ||
+                        page === totalPages ||
+                        Math.abs(page - currentPage) <= 1,
+                    )
+                    .map((page, index, pages) => (
+                      <React.Fragment key={page}>
+                        {index > 0 && pages[index - 1] !== page - 1 && (
+                          <span className="px-2 text-gray-400">...</span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setCurrentPage(page)}
+                          className={`min-w-[28px] h-7 flex items-center justify-center rounded-md text-sm font-medium transition-colors ${
+                            currentPage === page
+                              ? "bg-primary text-white shadow-sm"
+                              : "text-gray-600 hover:bg-gray-100"
+                          }`}
+                          aria-label={`Halaman ${page}`}
+                          aria-current={
+                            currentPage === page ? "page" : undefined
+                          }
+                        >
+                          {page}
+                        </button>
+                      </React.Fragment>
+                    ))}
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCurrentPage((page) => Math.min(totalPages, page + 1))
+                    }
+                    disabled={currentPage === totalPages}
+                    className="p-1 rounded text-gray-500 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
+                    aria-label="Halaman berikutnya"
+                  >
+                    <ChevronRight size={16} />
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -367,6 +484,39 @@ export default function TemplateTab() {
                 <TextField
                   {...params}
                   placeholder="-- Pilih Site --"
+                  variant="outlined"
+                  size="small"
+                  required
+                  sx={{
+                    "& .MuiOutlinedInput-root": {
+                      borderRadius: "0.375rem",
+                      backgroundColor: "var(--surface)",
+                    },
+                  }}
+                />
+              )}
+              className="mt-1 w-full"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700">
+              Jenis KIT
+            </label>
+            <Autocomplete
+              options={kits}
+              getOptionLabel={(option) => option.name}
+              value={kits.find((kit) => kit.id === formData.kit_id) || null}
+              onChange={(_event, newValue) => {
+                setFormData({
+                  ...formData,
+                  kit_id: newValue ? newValue.id : "",
+                });
+              }}
+              isOptionEqualToValue={(option, value) => option.id === value?.id}
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  placeholder="-- Pilih Jenis KIT --"
                   variant="outlined"
                   size="small"
                   required
@@ -625,6 +775,7 @@ export default function TemplateTab() {
       {isBulkUploadOpen && (
         <BulkUploadTemplateModal
           plants={sites}
+          kits={kits}
           suppliers={suppliers}
           products={products}
           modas={modas}

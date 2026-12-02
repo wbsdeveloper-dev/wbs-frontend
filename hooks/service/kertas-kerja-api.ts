@@ -97,6 +97,11 @@ export interface MasterGeneric {
   updated_at?: string;
 }
 
+export interface KertasKerjaEditableSheetScope {
+  allSheets: boolean;
+  sheetNames: string[];
+}
+
 export interface KertasKerjaMapSite {
   id: string;
   name: string;
@@ -127,6 +132,7 @@ export interface KertasKerjaMapData {
 export interface TemplateKertasKerja {
   id: string;
   site_id: string;
+  kit_id?: string | null;
   supplier_id: string;
   product_id: string;
   moda_id: string;
@@ -152,6 +158,7 @@ export interface TemplateKertasKerja {
 
 export interface TemplateKertasKerjaPayload {
   site_id?: string | null;
+  kit_id?: string | null;
   supplier_id?: string | null;
   product_id?: string | null;
   moda_id?: string | null;
@@ -206,6 +213,8 @@ export const kertasKerjaKeys = {
     [...kertasKerjaKeys.masterTable(table), comodityFilter] as const,
   templates: () => [...kertasKerjaKeys.all, "templates"] as const,
   records: () => [...kertasKerjaKeys.all, "records"] as const,
+  editableSheetScope: () =>
+    [...kertasKerjaKeys.all, "editable-sheet-scope"] as const,
 };
 
 // ---------------------------------------------------------------------------
@@ -296,6 +305,12 @@ export function deleteTemplate(id: string) {
 
 export function getRecords() {
   return apiFetchData<RecordKertasKerja[]>("/kertas-kerja/records");
+}
+
+export function getEditableSheetScope() {
+  return apiFetchData<KertasKerjaEditableSheetScope>(
+    "/kertas-kerja/editable-sheet-scope",
+  );
 }
 
 export interface BulkUpsertKertasKerjaRecordsPayload {
@@ -466,6 +481,16 @@ export function useKertasKerjaRecords(
   return useQuery({
     queryKey: kertasKerjaKeys.records(),
     queryFn: () => getRecords(),
+    ...options,
+  });
+}
+
+export function useKertasKerjaEditableSheetScope(
+  options?: Partial<UseQueryOptions<KertasKerjaEditableSheetScope>>,
+) {
+  return useQuery({
+    queryKey: kertasKerjaKeys.editableSheetScope(),
+    queryFn: () => getEditableSheetScope(),
     ...options,
   });
 }
