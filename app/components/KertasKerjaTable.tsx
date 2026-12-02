@@ -1850,26 +1850,26 @@ export default function KertasKerjaTable({
   return (
     <div className="bg-white rounded-xl border border-slate-200 overflow-hidden flex flex-col w-full h-full min-h-0 shadow-sm">
       <div className="p-3 border-b border-slate-100 bg-gradient-to-r from-primary to-primary-dark flex flex-wrap justify-between items-center gap-4 shrink-0 shadow-sm">
-        <div className="flex flex-col gap-1.5 bg-white/10 rounded p-2 border border-white/20">
-          <span className="text-white text-xs font-bold leading-none">
+        <div className="flex flex-col gap-1 rounded border border-white/20 bg-white/10 px-2 py-1.5">
+          <span className="text-[10px] font-bold leading-none text-white">
             Keterangan:
           </span>
-          <div className="flex gap-4">
-            <div className="flex items-center gap-1.5">
-              <div className="w-5 h-3 bg-red-500 border border-black/10 rounded-sm"></div>
-              <span className="text-white text-xs font-medium">
+          <div className="flex gap-3">
+            <div className="flex items-center gap-1">
+              <div className="h-2.5 w-4 rounded-sm border border-black/10 bg-red-500"></div>
+              <span className="text-[10px] font-medium leading-none text-white">
                 : HOP &le;5 Hari
               </span>
             </div>
-            <div className="flex items-center gap-1.5">
-              <div className="w-5 h-3 bg-yellow-300 border border-black/10 rounded-sm"></div>
-              <span className="text-white text-xs font-medium">
+            <div className="flex items-center gap-1">
+              <div className="h-2.5 w-4 rounded-sm border border-black/10 bg-yellow-300"></div>
+              <span className="text-[10px] font-medium leading-none text-white">
                 : HOP &gt;5 - 10 Hari
               </span>
             </div>
-            <div className="flex items-center gap-1.5">
-              <div className="w-5 h-3 bg-green-500 border border-black/10 rounded-sm"></div>
-              <span className="text-white text-xs font-medium">
+            <div className="flex items-center gap-1">
+              <div className="h-2.5 w-4 rounded-sm border border-black/10 bg-green-500"></div>
+              <span className="text-[10px] font-medium leading-none text-white">
                 : HOP &gt;10 Hari
               </span>
             </div>

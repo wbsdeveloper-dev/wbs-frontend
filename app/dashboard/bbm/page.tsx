@@ -27,6 +27,7 @@ import {
 import { useModal } from "@/app/_hooks";
 import { usePrivilege } from "@/hooks/usePrivilege";
 import { useAuth } from "@/components/providers/auth-provider";
+import { getProjectEntryRoute } from "@/lib/project-access";
 import { useRouter } from "next/navigation";
 
 // Component imports
@@ -444,6 +445,7 @@ export default function Home() {
   const { isLoading: isAuthLoading } = useAuth();
 
   const canRead = hasPrivilege("dashboard", "READ");
+  const fallbackRoute = getProjectEntryRoute("bbm", hasPrivilege);
 
   const { isOpen, open, close } = useModal();
   const [filterType, setFilterType] = useState<string | null>("TBBM");
@@ -1290,12 +1292,12 @@ export default function Home() {
     return totalValue === 0;
   }, [barChartData, graphicJenisData]);
 
-  // Redirect if unauthorized
+  // Redirect to the first BBM page the user may read when Beranda is unavailable.
   useEffect(() => {
     if (!isAuthLoading && !canRead) {
-      router.push("/landingpage");
+      router.replace(fallbackRoute ?? "/landingpage");
     }
-  }, [isAuthLoading, canRead, router]);
+  }, [isAuthLoading, canRead, fallbackRoute, router]);
 
   // Reset X-Axis mode to Waktu if switching to Nasional (Grafik Tren)
   useEffect(() => {

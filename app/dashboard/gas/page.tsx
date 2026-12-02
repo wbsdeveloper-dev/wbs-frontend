@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { useModal } from "@/app/_hooks";
 import { usePrivilege } from "@/hooks/usePrivilege";
 import { useAuth } from "@/components/providers/auth-provider";
+import { getProjectEntryRoute } from "@/lib/project-access";
 
 // API hooks
 import {
@@ -85,6 +86,7 @@ export default function GasDashboard() {
   const { hasPrivilege } = usePrivilege();
   const { isLoading: isAuthLoading } = useAuth();
   const canRead = hasPrivilege("dashboard", "READ");
+  const fallbackRoute = getProjectEntryRoute("gas", hasPrivilege);
 
   const { isOpen, open, close } = useModal();
   const [filterType, setFilterType] = useState<string | null>("Pemasok");
@@ -94,9 +96,9 @@ export default function GasDashboard() {
 
   useEffect(() => {
     if (!isAuthLoading && !canRead) {
-      router.push("/landingpage");
+      router.replace(fallbackRoute ?? "/landingpage");
     }
-  }, [isAuthLoading, canRead, router]);
+  }, [isAuthLoading, canRead, fallbackRoute, router]);
 
   const todayDate = useMemo(() => new Date().toISOString().split("T")[0], []);
   const { startDate, endDate } = useMemo(() => getCurrentMonthRange(), []);
@@ -470,8 +472,7 @@ export default function GasDashboard() {
       const targetSiteIds = new Set(
         (allSites ?? [])
           .filter(
-            (site) =>
-              normalizeCommodity(site.commodity) === targetCommodity,
+            (site) => normalizeCommodity(site.commodity) === targetCommodity,
           )
           .map((site) => site.id),
       );
@@ -503,9 +504,7 @@ export default function GasDashboard() {
         const commodities = commoditiesBySiteName.get(
           normalizeSiteName(item.name),
         );
-        return (
-          commodities?.size === 1 && commodities.has(targetCommodity)
-        );
+        return commodities?.size === 1 && commodities.has(targetCommodity);
       });
     }
 
