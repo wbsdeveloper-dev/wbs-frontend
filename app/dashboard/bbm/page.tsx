@@ -1345,8 +1345,8 @@ export default function Home() {
           </div>
 
           {/* Section: Donut Chart & Top Performers */}
-          <div className="flex overflow-x-auto gap-4 mb-6 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-            <div className="w-[360px] min-w-[360px] md:w-[420px] md:min-w-[420px] flex-shrink-0">
+          <div className="flex max-w-full snap-x snap-mandatory overflow-x-auto gap-4 mb-6 pb-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+            <div className="w-[calc(100vw-2rem)] min-w-[calc(100vw-2rem)] sm:w-[360px] sm:min-w-[360px] md:w-[420px] md:min-w-[420px] flex-shrink-0 snap-start">
               <FuelTypeDonutChart
                 openModalFunction={open}
                 data={dataPieChart}
@@ -1369,7 +1369,7 @@ export default function Home() {
               />
             </div>
 
-            <div className="w-[360px] min-w-[360px] md:w-[420px] md:min-w-[420px] flex-shrink-0">
+            <div className="w-[calc(100vw-2rem)] min-w-[calc(100vw-2rem)] sm:w-[360px] sm:min-w-[360px] md:w-[420px] md:min-w-[420px] flex-shrink-0 snap-start">
               <NominationAchievementChart
                 nominasi={nominationData.nominasi}
                 penerimaan={nominationData.penerimaan}
@@ -1382,7 +1382,7 @@ export default function Home() {
               />
             </div>
 
-            <div className="w-[400px] min-w-[400px] md:w-[450px] md:min-w-[450px] flex-shrink-0">
+            <div className="w-[calc(100vw-2rem)] min-w-[calc(100vw-2rem)] sm:w-[400px] sm:min-w-[400px] md:w-[450px] md:min-w-[450px] flex-shrink-0 snap-start">
               <TopVolumeList
                 title="Top 5 Penyaluran Ke Pembangkit"
                 list={topPembangkitList}
@@ -1403,7 +1403,7 @@ export default function Home() {
               />
             </div>
 
-            <div className="w-[360px] min-w-[360px] md:w-[420px] md:min-w-[420px] flex-shrink-0">
+            <div className="w-[calc(100vw-2rem)] min-w-[calc(100vw-2rem)] sm:w-[360px] sm:min-w-[360px] md:w-[420px] md:min-w-[420px] flex-shrink-0 snap-start">
               <TopVolumeList
                 title="Top 5 Penyaluran TBBM"
                 list={topSuppliersList}
@@ -1427,14 +1427,14 @@ export default function Home() {
 
           {/* Section: Custom Bar Chart & Graphic Filter Panel */}
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-8 lg:h-[650px]">
-            <div className="lg:col-span-3 bg-white rounded-xl border border-gray-200 p-6 flex flex-col shadow-sm">
+            <div className="lg:col-span-3 min-w-0 bg-white rounded-xl border border-gray-200 p-4 sm:p-6 flex flex-col shadow-sm">
               <div className="flex-shrink-0">
-                <div className="flex items-center justify-between mb-1">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-1">
                   <h3 className="text-lg font-semibold text-gray-900">
                     Grafik BBM
                   </h3>
 
-                  <div className="flex items-center gap-3">
+                  <div className="flex max-w-full flex-wrap items-center gap-2 sm:gap-3">
                     {/* Export Buttons */}
                     <div className="flex items-center bg-gray-100 rounded-lg p-0.5">
                       <button
@@ -1456,7 +1456,7 @@ export default function Home() {
                     </div>
 
                     {/* Main Toggle Switch */}
-                    <div className="flex items-center bg-gray-100 rounded-lg p-0.5">
+                    <div className="flex max-w-full items-center overflow-x-auto bg-gray-100 rounded-lg p-0.5">
                       <button
                         onClick={() => {
                           if (
@@ -1466,7 +1466,7 @@ export default function Home() {
                             setChartMode("akumulasi");
                           }
                         }}
-                        className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all duration-200 ${
+                        className={`shrink-0 px-3 py-1.5 rounded-md text-xs font-medium transition-all duration-200 ${
                           chartMode === "akumulasi" || chartMode === "nasional"
                             ? "bg-white text-gray-900 shadow-sm"
                             : "text-gray-500 hover:text-gray-700"
@@ -1476,7 +1476,7 @@ export default function Home() {
                       </button>
                       <button
                         onClick={() => setChartMode("realisasi-moda")}
-                        className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all duration-200 ${
+                        className={`shrink-0 px-3 py-1.5 rounded-md text-xs font-medium transition-all duration-200 ${
                           chartMode === "realisasi-moda"
                             ? "bg-white text-gray-900 shadow-sm"
                             : "text-gray-500 hover:text-gray-700"

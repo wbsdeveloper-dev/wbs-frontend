@@ -84,11 +84,11 @@ export default function LoginPage() {
       <div className="relative w-full lg:w-2/5 bg-gradient-to-br from-white via-gray-50 to-gray-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 flex flex-col">
         <ThemeToggle
           compact
-          className="absolute right-5 top-5 z-10 md:right-8 md:top-8"
+          className="absolute right-3 top-3 z-10 sm:right-5 sm:top-5 md:right-8 md:top-8"
         />
         {/* Logos Header */}
-        <div className="p-6 pr-20 md:p-8 md:pr-24 lg:p-10 lg:pr-24 flex justify-center">
-          <div className="flex items-center justify-center lg:justify-start gap-6 md:gap-8 lg:gap-12 flex-nowrap">
+        <div className="flex justify-center p-4 pr-20 sm:p-6 sm:pr-20 md:p-8 md:pr-24 lg:p-10 lg:pr-24">
+          <div className="flex min-w-0 flex-nowrap items-center justify-center gap-2 sm:gap-4 md:gap-8 lg:justify-start lg:gap-12">
             <Image
               src={
                 isDark ? "/logos/danantara-putih.png" : "/logos/danantara.png"
@@ -96,7 +96,7 @@ export default function LoginPage() {
               alt="Danantara logo"
               width={120}
               height={36}
-              className="theme-logo-surface object-contain h-[20px] md:h-[26px] lg:h-[34px] w-auto"
+              className="theme-logo-surface h-4 w-auto object-contain sm:h-[20px] md:h-[26px] lg:h-[34px]"
             />
             <Image
               src={
@@ -107,23 +107,23 @@ export default function LoginPage() {
               alt="Sucofindo logo"
               width={100}
               height={45}
-              className="theme-logo-surface object-contain h-[28px] md:h-[35px] lg:h-[45px] w-auto"
+              className="theme-logo-surface h-[22px] w-auto object-contain sm:h-[28px] md:h-[35px] lg:h-[45px]"
             />
             <Image
               src="/logos/pln-epi.png"
               alt="PLN EPI logo"
               width={140}
               height={45}
-              className="theme-logo-surface object-contain h-[28px] md:h-[35px] lg:h-[45px] w-auto"
+              className="theme-logo-surface h-[22px] w-auto object-contain sm:h-[28px] md:h-[35px] lg:h-[45px]"
             />
           </div>
         </div>
 
         {/* Form Container */}
-        <div className="flex-1 flex items-center justify-center px-6 md:px-12 lg:px-16 pb-12">
+        <div className="flex flex-1 items-center justify-center px-4 pb-8 sm:px-6 sm:pb-12 md:px-12 lg:px-16">
           <div className="w-full max-w-md">
             {/* Welcome Text */}
-            <div className="mb-8 md:mb-10 text-center lg:text-left">
+            <div className="mb-6 text-center md:mb-10 lg:text-left">
               <h1 className="text-primary text-3xl md:text-4xl lg:text-5xl font-bold mb-3 leading-tight">
                 Selamat Datang!
               </h1>
@@ -193,7 +193,7 @@ export default function LoginPage() {
               </div>
 
               {/* Remember & Forgot */}
-              <div className="flex items-center justify-between text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
                 <label className="flex items-center gap-2 cursor-pointer group">
                   <input
                     type="checkbox"

@@ -289,12 +289,12 @@ export default function FuelTypeDonutChart({
   return (
     <div
       ref={chartRef}
-      className="bg-white rounded-xl p-6 border border-gray-200 flex flex-col h-full"
+      className="flex h-full min-w-0 flex-col rounded-xl border border-gray-200 bg-white p-4 sm:p-6"
     >
       {/* Header row */}
-      <div className="flex justify-between items-start">
-        <div className="flex flex-col">
-          <h3 className="text-lg font-semibold text-gray-900 whitespace-nowrap truncate mr-2">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-col">
+          <h3 className="mr-2 truncate text-base font-semibold text-gray-900 sm:text-lg">
             {title}
           </h3>
           {commodityOptions && onCommodityChange && (
@@ -318,7 +318,7 @@ export default function FuelTypeDonutChart({
             </div>
           )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <div className="export-buttons-container flex items-center bg-gray-100 rounded-lg p-0.5">
             <button
               onClick={handleExportImage}
@@ -339,7 +339,7 @@ export default function FuelTypeDonutChart({
             {/* Period filter toggle */}
             <button
               onClick={() => setShowDateFilter(!showDateFilter)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 cursor-pointer ${
+              className={`flex items-center gap-1 px-2 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 cursor-pointer sm:gap-1.5 sm:px-3 ${
                 showDateFilter
                   ? "bg-secondary/10 text-primary border border-secondary/30"
                   : "text-gray-500 hover:bg-gray-100 border border-transparent"
@@ -525,7 +525,7 @@ export default function FuelTypeDonutChart({
           </div>
 
           {/* Keep one legend item per row so the visual order is unambiguous. */}
-          <div className="w-full max-h-[80px] overflow-y-auto px-4 space-y-1">
+          <div className="w-full max-h-[80px] overflow-y-auto px-2 sm:px-4 space-y-1">
             {chartData.map((item, index) => {
               const pct = ((item.value / total) * 100)
                 .toFixed(2)
@@ -544,7 +544,7 @@ export default function FuelTypeDonutChart({
                     className="w-3 h-3 rounded-full flex-shrink-0"
                     style={{ backgroundColor: color }}
                   />
-                  <span className="text-gray-700">
+                  <span className="min-w-0 break-words text-gray-700">
                     {item.name} ({pct}%)
                   </span>
                 </div>
