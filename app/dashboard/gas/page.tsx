@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { useModal } from "@/app/_hooks";
 import { usePrivilege } from "@/hooks/usePrivilege";
 import { useAuth } from "@/components/providers/auth-provider";
+import { getProjectEntryRoute } from "@/lib/project-access";
 
 // API hooks
 import {
@@ -85,6 +86,7 @@ export default function GasDashboard() {
   const { hasPrivilege } = usePrivilege();
   const { isLoading: isAuthLoading } = useAuth();
   const canRead = hasPrivilege("dashboard", "READ");
+  const fallbackRoute = getProjectEntryRoute("gas", hasPrivilege);
 
   const { isOpen, open, close } = useModal();
   const [filterType, setFilterType] = useState<string | null>("Pemasok");
@@ -94,9 +96,9 @@ export default function GasDashboard() {
 
   useEffect(() => {
     if (!isAuthLoading && !canRead) {
-      router.push("/landingpage");
+      router.replace(fallbackRoute ?? "/landingpage");
     }
-  }, [isAuthLoading, canRead, router]);
+  }, [isAuthLoading, canRead, fallbackRoute, router]);
 
   const todayDate = useMemo(() => new Date().toISOString().split("T")[0], []);
   const { startDate, endDate } = useMemo(() => getCurrentMonthRange(), []);
@@ -470,8 +472,7 @@ export default function GasDashboard() {
       const targetSiteIds = new Set(
         (allSites ?? [])
           .filter(
-            (site) =>
-              normalizeCommodity(site.commodity) === targetCommodity,
+            (site) => normalizeCommodity(site.commodity) === targetCommodity,
           )
           .map((site) => site.id),
       );
@@ -503,9 +504,7 @@ export default function GasDashboard() {
         const commodities = commoditiesBySiteName.get(
           normalizeSiteName(item.name),
         );
-        return (
-          commodities?.size === 1 && commodities.has(targetCommodity)
-        );
+        return commodities?.size === 1 && commodities.has(targetCommodity);
       });
     }
 
@@ -599,8 +598,8 @@ export default function GasDashboard() {
             </div>
 
             {/* Cards Grid */}
-            <div className="flex overflow-x-auto gap-4 mb-6 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-              <div className="w-[360px] min-w-[360px] md:w-[420px] md:min-w-[420px] flex-shrink-0">
+            <div className="flex max-w-full snap-x snap-mandatory overflow-x-auto gap-4 mb-6 pb-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+              <div className="w-[calc(100vw-2rem)] min-w-[calc(100vw-2rem)] sm:w-[360px] sm:min-w-[360px] md:w-[420px] md:min-w-[420px] flex-shrink-0 snap-start">
                 <FuelTypeDonutChart
                   openModalFunction={open}
                   data={dataPieChart}
@@ -619,11 +618,11 @@ export default function GasDashboard() {
                 />
               </div>
               {isSuppliersLoading ? (
-                <div className="bg-white rounded-xl p-6 flex items-center justify-center w-[360px] min-w-[360px] md:w-[420px] md:min-w-[420px] flex-shrink-0">
+                <div className="bg-white rounded-xl p-6 flex items-center justify-center w-[calc(100vw-2rem)] min-w-[calc(100vw-2rem)] sm:w-[360px] sm:min-w-[360px] md:w-[420px] md:min-w-[420px] flex-shrink-0 snap-start">
                   <Loader2 className="animate-spin text-secondary" size={32} />
                 </div>
               ) : (
-                <div className="w-[360px] min-w-[360px] md:w-[420px] md:min-w-[420px] flex-shrink-0">
+                <div className="w-[calc(100vw-2rem)] min-w-[calc(100vw-2rem)] sm:w-[360px] sm:min-w-[360px] md:w-[420px] md:min-w-[420px] flex-shrink-0 snap-start">
                   <TopVolumeList
                     title="Top 5 Volume Pemasok"
                     list={topPemasokList}
@@ -639,11 +638,11 @@ export default function GasDashboard() {
                 </div>
               )}
               {isPlantsLoading ? (
-                <div className="bg-white rounded-xl p-6 flex items-center justify-center w-[360px] min-w-[360px] md:w-[420px] md:min-w-[420px] flex-shrink-0">
+                <div className="bg-white rounded-xl p-6 flex items-center justify-center w-[calc(100vw-2rem)] min-w-[calc(100vw-2rem)] sm:w-[360px] sm:min-w-[360px] md:w-[420px] md:min-w-[420px] flex-shrink-0 snap-start">
                   <Loader2 className="animate-spin text-secondary" size={32} />
                 </div>
               ) : (
-                <div className="w-[360px] min-w-[360px] md:w-[420px] md:min-w-[420px] flex-shrink-0">
+                <div className="w-[calc(100vw-2rem)] min-w-[calc(100vw-2rem)] sm:w-[360px] sm:min-w-[360px] md:w-[420px] md:min-w-[420px] flex-shrink-0 snap-start">
                   <TopVolumeList
                     title="Top 5 Volume Pembangkit"
                     list={topPembangkitList}
@@ -659,11 +658,11 @@ export default function GasDashboard() {
                 </div>
               )}
               {isLngSuppliersLoading ? (
-                <div className="bg-white rounded-xl p-6 flex items-center justify-center w-[360px] min-w-[360px] md:w-[420px] md:min-w-[420px] flex-shrink-0">
+                <div className="bg-white rounded-xl p-6 flex items-center justify-center w-[calc(100vw-2rem)] min-w-[calc(100vw-2rem)] sm:w-[360px] sm:min-w-[360px] md:w-[420px] md:min-w-[420px] flex-shrink-0 snap-start">
                   <Loader2 className="animate-spin text-secondary" size={32} />
                 </div>
               ) : (
-                <div className="w-[360px] min-w-[360px] md:w-[420px] md:min-w-[420px] flex-shrink-0">
+                <div className="w-[calc(100vw-2rem)] min-w-[calc(100vw-2rem)] sm:w-[360px] sm:min-w-[360px] md:w-[420px] md:min-w-[420px] flex-shrink-0 snap-start">
                   <TopVolumeList
                     title="Top 5 Volume Pemasok (LNG)"
                     list={topLngPemasokList}
@@ -679,11 +678,11 @@ export default function GasDashboard() {
                 </div>
               )}
               {isLngPlantsLoading ? (
-                <div className="bg-white rounded-xl p-6 flex items-center justify-center w-[360px] min-w-[360px] md:w-[440px] md:min-w-[440px] flex-shrink-0">
+                <div className="bg-white rounded-xl p-6 flex items-center justify-center w-[calc(100vw-2rem)] min-w-[calc(100vw-2rem)] sm:w-[360px] sm:min-w-[360px] md:w-[440px] md:min-w-[440px] flex-shrink-0 snap-start">
                   <Loader2 className="animate-spin text-secondary" size={32} />
                 </div>
               ) : (
-                <div className="w-[360px] min-w-[360px] md:w-[460px] md:min-w-[460px] flex-shrink-0">
+                <div className="w-[calc(100vw-2rem)] min-w-[calc(100vw-2rem)] sm:w-[360px] sm:min-w-[360px] md:w-[460px] md:min-w-[460px] flex-shrink-0 snap-start">
                   <TopVolumeList
                     title="Top 5 Volume Pembangkit (LNG)"
                     list={topLngPembangkitList}

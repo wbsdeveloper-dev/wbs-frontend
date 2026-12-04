@@ -23,6 +23,7 @@ import {
   useKertasKerjaMaster,
   useKertasKerjaTemplates,
   useKertasKerjaRecords,
+  useKertasKerjaEditableSheetScope,
   type MasterGeneric,
 } from "@/hooks/service/kertas-kerja-api";
 import { usePrivilege } from "@/hooks/usePrivilege";
@@ -51,13 +52,20 @@ export default function KertasKerjaPage() {
     isError: templatesError,
   } = useKertasKerjaTemplates();
   const { refetch: refetchRecords } = useKertasKerjaRecords();
+  const { data: editableSheetScope, isLoading: editableSheetScopeLoading } =
+    useKertasKerjaEditableSheetScope();
 
   const router = useRouter();
   const { hasPrivilege } = usePrivilege();
-  const { isLoading: isAuthLoading } = useAuth();
+  const { user, isLoading: isAuthLoading } = useAuth();
 
   const canRead = hasPrivilege("kertas_kerja_bbm", "READ");
   const canUpdate = hasPrivilege("kertas_kerja_bbm", "UPDATE");
+  const canUploadToAnySheet =
+    canUpdate &&
+    !editableSheetScopeLoading &&
+    (editableSheetScope?.allSheets === true ||
+      (editableSheetScope?.sheetNames.length ?? 0) > 0);
 
   const [isRegionDropdownOpen, setIsRegionDropdownOpen] = useState(false);
   const [regionSearch, setRegionSearch] = useState("");
@@ -202,87 +210,106 @@ export default function KertasKerjaPage() {
   return (
     <div
       ref={fullscreenRef}
-      className="flex h-screen bg-gray-50 overflow-hidden"
+      className="relative flex h-screen overflow-hidden bg-gray-50"
     >
-      <main className="flex-1 flex flex-col h-full overflow-hidden">
-        <div className="p-4 md:p-6 lg:p-8 flex flex-col h-full overflow-hidden">
-          <div className="mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shrink-0">
-            <div className="flex flex-col gap-2">
-              <Link
-                href="/edit-bbm"
-                className="flex items-center gap-2 text-sm text-gray-500 hover:text-gray-700 transition-colors w-fit"
-              >
-                <ArrowLeft size={16} />
-                Kembali ke Manajemen Data
-              </Link>
+      <main className="flex h-full flex-1 flex-col overflow-hidden">
+        <div
+          className={`flex h-full flex-col overflow-hidden ${
+            isFullscreen ? "p-0" : "p-4 md:p-6 lg:p-8"
+          }`}
+        >
+          {!isFullscreen && (
+            <div className="mb-4 flex shrink-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-2">
+                <Link
+                  href="/edit-bbm"
+                  className="flex items-center gap-2 text-sm text-gray-500 hover:text-gray-700 transition-colors w-fit"
+                >
+                  <ArrowLeft size={16} />
+                  Kembali ke Manajemen Data
+                </Link>
 
-              <div>
-                <div className="flex items-center gap-2 text-sm text-gray-500 mb-2">
-                  <span>Dashboard</span>
-                  <span className="text-gray-400">/</span>
-                  <span>Manajemen Data BBM</span>
-                  <span className="text-gray-400">/</span>
-                  <span className="text-primary font-medium">Kertas Kerja</span>
+                <div>
+                  <div className="flex items-center gap-2 text-sm text-gray-500 mb-2">
+                    <span>Dashboard</span>
+                    <span className="text-gray-400">/</span>
+                    <span>Manajemen Data BBM</span>
+                    <span className="text-gray-400">/</span>
+                    <span className="text-primary font-medium">
+                      Kertas Kerja
+                    </span>
+                  </div>
+                  <h1 className="text-2xl md:text-3xl font-bold text-gray-900">
+                    Kertas Kerja BBM
+                  </h1>
+                  <p className="text-gray-600 mt-1 text-sm md:text-base">
+                    Tabel rekapitulasi kertas kerja rakor BBM
+                  </p>
                 </div>
-                <h1 className="text-2xl md:text-3xl font-bold text-gray-900">
-                  Kertas Kerja BBM
-                </h1>
-                <p className="text-gray-600 mt-1 text-sm md:text-base">
-                  Tabel rekapitulasi kertas kerja rakor BBM
-                </p>
+              </div>
+
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={toggleFullscreen}
+                  aria-label="Buka layar penuh"
+                  title="Buka layar penuh"
+                  className="flex cursor-pointer items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm transition-colors hover:bg-gray-100"
+                >
+                  <Maximize2 size={16} aria-hidden="true" />
+                  Full Screen
+                </button>
+                {canUpdate && (
+                  <button
+                    onClick={() => setIsUploadOpen(true)}
+                    disabled={
+                      templatesLoading ||
+                      templatesError ||
+                      editableSheetScopeLoading ||
+                      !canUploadToAnySheet
+                    }
+                    title={
+                      templatesLoading || editableSheetScopeLoading
+                        ? "Menunggu konfigurasi Kertas Kerja selesai dimuat"
+                        : templatesError
+                          ? "Master Kertas Kerja gagal dimuat. Muat ulang halaman."
+                          : !canUploadToAnySheet
+                            ? "Tidak ada sheet Kertas Kerja yang ditugaskan untuk diedit"
+                            : undefined
+                    }
+                    className="px-4 py-2 bg-primary text-white rounded-lg flex items-center gap-2 text-sm font-medium hover:brightness-90 transition-colors cursor-pointer shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {templatesLoading || editableSheetScopeLoading ? (
+                      <Loader2 size={16} className="animate-spin" />
+                    ) : (
+                      <Upload size={16} />
+                    )}
+                    {templatesLoading || editableSheetScopeLoading
+                      ? "Memuat Konfigurasi Kertas Kerja..."
+                      : templatesError
+                        ? "Master Kertas Kerja Gagal Dimuat"
+                        : !canUploadToAnySheet
+                          ? "Tidak Ada Sheet yang Dapat Diedit"
+                          : "Upload Kertas Kerja Rakor BBM"}
+                  </button>
+                )}
               </div>
             </div>
+          )}
 
-            <div className="flex flex-wrap gap-3">
-              <button
-                type="button"
-                onClick={toggleFullscreen}
-                aria-label={
-                  isFullscreen ? "Keluar dari layar penuh" : "Buka layar penuh"
-                }
-                title={
-                  isFullscreen ? "Keluar dari layar penuh" : "Buka layar penuh"
-                }
-                className="px-4 py-2 bg-white text-gray-700 border border-gray-300 rounded-lg flex items-center gap-2 text-sm font-medium hover:bg-gray-100 transition-colors cursor-pointer shadow-sm"
-              >
-                {isFullscreen ? (
-                  <Minimize2 size={16} aria-hidden="true" />
-                ) : (
-                  <Maximize2 size={16} aria-hidden="true" />
-                )}
-                {isFullscreen ? "Keluar Full Screen" : "Full Screen"}
-              </button>
-              {canUpdate && (
-                <button
-                  onClick={() => setIsUploadOpen(true)}
-                  disabled={templatesLoading || templatesError}
-                  title={
-                    templatesLoading
-                      ? "Menunggu Master Kertas Kerja selesai dimuat"
-                      : templatesError
-                        ? "Master Kertas Kerja gagal dimuat. Muat ulang halaman."
-                        : undefined
-                  }
-                  className="px-4 py-2 bg-primary text-white rounded-lg flex items-center gap-2 text-sm font-medium hover:brightness-90 transition-colors cursor-pointer shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {templatesLoading ? (
-                    <Loader2 size={16} className="animate-spin" />
-                  ) : (
-                    <Upload size={16} />
-                  )}
-                  {templatesLoading
-                    ? "Memuat Master Kertas Kerja..."
-                    : templatesError
-                      ? "Master Kertas Kerja Gagal Dimuat"
-                      : "Upload Kertas Kerja Rakor BBM"}
-                </button>
-              )}
-            </div>
-          </div>
-
-          <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex flex-col flex-1 overflow-hidden min-h-0">
+          <div
+            className={`flex min-h-0 flex-1 flex-col overflow-hidden bg-white ${
+              isFullscreen
+                ? "rounded-none border-0 p-3 shadow-none sm:p-4"
+                : "rounded-xl border border-gray-100 p-4 shadow-sm"
+            }`}
+          >
             {/* Controls Header */}
-            <div className="flex flex-wrap items-center gap-3 mb-4 border-b border-gray-100 pb-4 shrink-0">
+            <div
+              className={`mb-4 flex shrink-0 flex-wrap items-center gap-3 border-b border-gray-100 pb-4 ${
+                isFullscreen ? "pr-12" : ""
+              }`}
+            >
               <div
                 id="kertas-kerja-filters"
                 className={`${isFiltersOpen ? "flex" : "hidden"} order-2 basis-full flex-col gap-4 rounded-xl border border-gray-200 bg-gray-50/80 p-4 sm:flex-row sm:flex-wrap sm:items-center`}
@@ -725,6 +752,13 @@ export default function KertasKerjaPage() {
                 selectedPembangkit={effectiveSelectedPembangkit}
                 selectedYear={selectedYear}
                 canUpdate={canUpdate}
+                isSuperAdmin={
+                  user?.roles.some(
+                    (role) => role.trim().toUpperCase() === "SUPERADMIN",
+                  ) ?? false
+                }
+                editableSheetScope={editableSheetScope}
+                isEditableSheetScopeLoading={editableSheetScopeLoading}
               />
             )}
             {activeTab === "ringkasan" && (
@@ -740,9 +774,22 @@ export default function KertasKerjaPage() {
         </div>
       </main>
 
-      {isUploadOpen && (
+      {isFullscreen && (
+        <button
+          type="button"
+          onClick={toggleFullscreen}
+          aria-label="Keluar dari layar penuh"
+          title="Keluar dari layar penuh"
+          className="absolute right-3 top-3 z-[60] flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-700 shadow-lg transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+        >
+          <Minimize2 size={18} aria-hidden="true" />
+        </button>
+      )}
+
+      {isUploadOpen && editableSheetScope && canUploadToAnySheet && (
         <BulkUploadKertasKerjaModal
           templates={templates}
+          editableSheetScope={editableSheetScope}
           setOpenModal={setIsUploadOpen}
           onSuccess={() => refetchRecords()}
         />

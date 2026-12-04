@@ -67,17 +67,75 @@ body[data-theme="bbm"] {
 }
 
 html {
+  min-width: 320px;
+  min-height: 100%;
   background: var(--background);
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 body {
+  min-width: 320px;
   min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  overflow-x: hidden;
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-reddit-sans), system-ui, sans-serif;
   transition:
     background-color 180ms ease,
     color 180ms ease;
+}
+
+main,
+section,
+article,
+form,
+fieldset {
+  min-width: 0;
+}
+
+/* Tailwind h-screen fallback uses 100vh; dynamic viewport avoids mobile URL-bar clipping. */
+.h-screen {
+  height: 100vh;
+  height: 100dvh;
+}
+
+.overflow-auto,
+.overflow-x-auto,
+.overflow-y-auto {
+  -webkit-overflow-scrolling: touch;
+}
+
+img,
+video,
+canvas {
+  max-width: 100%;
+}
+
+input,
+select,
+textarea,
+button {
+  max-width: 100%;
+  font: inherit;
+}
+
+/* Preserve wide data sets while keeping page viewport stable. */
+[role="region"][aria-label*="table" i],
+.table-scroll-container {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 /* Shared form defaults for controls without an explicit surface utility. */
@@ -485,8 +543,97 @@ body {
     drop-shadow(0 2px 5px rgb(0 0 0 / 0.28));
 }
 
+/* Responsive safety net for legacy pages and third-party widgets. */
+.MuiDataGrid-root,
+.MuiDataGrid-main,
+.MuiDataGrid-virtualScroller {
+  min-width: 0 !important;
+  max-width: 100%;
+}
+
+@media (max-width: 767px) {
+  /* Full-screen dialogs must remain usable around mobile browser chrome. */
+  [role="dialog"] {
+    max-width: calc(100vw - 1rem) !important;
+    max-height: calc(100dvh - 1rem) !important;
+  }
+
+  .MuiDialog-container {
+    align-items: flex-end !important;
+  }
+
+  .MuiDialog-paper {
+    width: calc(100% - 1rem) !important;
+    max-width: none !important;
+    max-height: calc(100dvh - 1rem) !important;
+    margin: 0.5rem !important;
+    border-radius: 1rem !important;
+  }
+
+  .MuiDialogTitle-root,
+  .MuiDialogContent-root,
+  .MuiDialogActions-root {
+    padding-left: 1rem !important;
+    padding-right: 1rem !important;
+  }
+
+  .MuiDialogActions-root {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .MuiDialogActions-root > * {
+    margin-left: 0 !important;
+  }
+
+  /* Table content keeps readable column widths and scrolls inside its wrapper. */
+  .overflow-x-auto > table,
+  .overflow-auto > table {
+    min-width: max-content;
+  }
+
+  .MuiDataGrid-columnHeaders,
+  .MuiDataGrid-cell,
+  .MuiDataGrid-footerContainer {
+    font-size: 0.75rem !important;
+  }
+
+  .MuiTablePagination-toolbar {
+    flex-wrap: wrap;
+    justify-content: center;
+    min-height: auto !important;
+    padding: 0.5rem !important;
+  }
+
+  .recharts-wrapper,
+  .recharts-surface {
+    max-width: 100%;
+  }
+
+  /* Better touch targets without forcing compact icon buttons larger. */
+  button:not(.MuiIconButton-root),
+  a[class*="px-"] {
+    min-height: 2.5rem;
+  }
+}
+
+@media (max-width: 479px) {
+  [class*="fixed"][class*="inset-0"] {
+    overscroll-behavior: contain;
+  }
+
+  [class*="fixed"][class*="inset-0"] > [role="dialog"] {
+    width: 100%;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  body {
-    transition: none;
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

@@ -41,6 +41,7 @@ import {
 } from "@/hooks/service/dashboard-api";
 import type { Contract } from "@/hooks/service/contract-api";
 import { useKertasKerjaMaster } from "@/hooks/service/kertas-kerja-api";
+import { computeRealtimeChartYDomain } from "./realtime-chart-domain";
 import { Loader2 } from "lucide-react";
 
 const filterTypeOptions = ["Pemasok", "Pembangkit"];
@@ -800,9 +801,9 @@ export default function RealtimeChart({
   const [selectedPembangkitId, setSelectedPembangkitId] = useState<
     string | undefined
   >(undefined);
-  const [topLineActive, setTopLineActive] = useState<boolean | null>(true);
-  const [jphLineActive, setJphLineActive] = useState(true);
-  const [meanLineActive, setMeanLineActive] = useState(true);
+  const [topLineActive, setTopLineActive] = useState<boolean | null>(false);
+  const [jphLineActive, setJphLineActive] = useState(false);
+  const [meanLineActive, setMeanLineActive] = useState(false);
   const [selectedPoint, setSelectedPoint] = useState<SelectedPoint | null>(
     null,
   );
@@ -1331,56 +1332,16 @@ export default function RealtimeChart({
   // Unit from API
   const unit = chartFlowData?.unit;
 
-  // Compute Y-axis domain using IQR-based outlier handling
-  // so one extreme value doesn't squish all other data points
-  const yDomain = useMemo(() => {
-    if (!chartData.length) return [0, 100];
-    const allValues: number[] = [];
-    chartData.forEach((item) => {
-      Object.values(item.values).forEach((v) => {
-        if (typeof v === "number" && isFinite(v)) allValues.push(v);
-      });
-    });
-    if (allValues.length === 0) return [0, 100];
-
-    allValues.sort((a, b) => a - b);
-    const q1 = allValues[Math.floor(allValues.length * 0.25)];
-    const q3 = allValues[Math.floor(allValues.length * 0.75)];
-    const iqr = q3 - q1;
-
-    // Use IQR fences as the visual domain — outliers beyond these
-    // will still render (allowDataOverflow=false on YAxis) but the
-    // axis range focuses on the "normal" spread of data.
-    const rawMin = allValues[0];
-    const rawMax = allValues[allValues.length - 1];
-
-    // Only apply outlier clipping when the spread is large enough
-    // to actually cause a readability problem (ratio > 3x).
-    const spread = rawMax - rawMin;
-    const useIqr = iqr > 0 && spread / iqr > 3;
-
-    let domainMin: number;
-    let domainMax: number;
-
-    if (useIqr) {
-      domainMin = Math.max(rawMin, q1 - 1.5 * iqr);
-      domainMax = Math.min(rawMax, q3 + 1.5 * iqr);
-      // Ensure we don't clip too aggressively — keep at least 80% of values visible
-      const withinFence = allValues.filter(
-        (v) => v >= domainMin && v <= domainMax,
-      );
-      if (withinFence.length < allValues.length * 0.8) {
-        domainMin = rawMin;
-        domainMax = rawMax;
-      }
-    } else {
-      domainMin = rawMin;
-      domainMax = rawMax;
-    }
-
-    const padding = (domainMax - domainMin) * 0.12 || 5;
-    return [0, Math.ceil(domainMax + padding)];
-  }, [chartData]);
+  // Include active contract references in domain. Without this, Recharts clips
+  // JPH/TOP when filtered realization is lower than its contract target.
+  const yDomain = useMemo(
+    () =>
+      computeRealtimeChartYDomain(chartData, [
+        jphLineActive ? jphValue : null,
+        topLineActive ? topValue : null,
+      ]),
+    [chartData, jphLineActive, jphValue, topLineActive, topValue],
+  );
 
   // Determine dynamic chart height — taller for more series
   const seriesKeys = useMemo(() => {

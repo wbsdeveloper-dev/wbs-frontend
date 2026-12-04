@@ -31,6 +31,7 @@ import {
   useBulkUpsertKertasKerjaRecords,
   useKertasKerjaMaster,
   RecordKertasKerja,
+  type KertasKerjaEditableSheetScope,
 } from "@/hooks/service/kertas-kerja-api";
 import Modal from "./ui/Modal";
 import {
@@ -42,6 +43,16 @@ import {
   calculateKertasKerjaDelta,
   withCalculatedKertasKerjaDelta,
 } from "./kertas-kerja-calculations";
+import {
+  isKertasKerjaKeteranganField,
+  isKertasKerjaKeteranganMonthLocked,
+  isKertasKerjaNominasiField,
+  isKertasKerjaNominasiMonthLocked,
+  isKertasKerjaRealisasiField,
+  isKertasKerjaRealisasiMonthLocked,
+  isKertasKerjaRenominasiField,
+  isKertasKerjaRenominasiMonthLocked,
+} from "./kertas-kerja-realisasi-lock";
 
 interface KertasKerjaTableProps {
   selectedRegion: string;
@@ -50,6 +61,9 @@ interface KertasKerjaTableProps {
   selectedUnitPelaksana?: string;
   selectedPembangkit?: string;
   canUpdate?: boolean;
+  isSuperAdmin?: boolean;
+  editableSheetScope?: KertasKerjaEditableSheetScope;
+  isEditableSheetScopeLoading?: boolean;
 }
 
 type KertasKerjaModalState =
@@ -130,6 +144,9 @@ export default function KertasKerjaTable({
   selectedUnitPelaksana,
   selectedPembangkit,
   canUpdate = false,
+  isSuperAdmin = false,
+  editableSheetScope,
+  isEditableSheetScopeLoading = false,
 }: KertasKerjaTableProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [showInactive, setShowInactive] = useState(false);
@@ -203,6 +220,13 @@ export default function KertasKerjaTable({
   const displayedTemplates = activeUnitTab
     ? filteredTemplates.filter((t) => t.unit_name === activeUnitTab)
     : filteredTemplates;
+  const canEditActiveSheet =
+    canUpdate &&
+    !isEditableSheetScopeLoading &&
+    Boolean(
+      editableSheetScope?.allSheets ||
+      (activeUnitTab && editableSheetScope?.sheetNames.includes(activeUnitTab)),
+    );
 
   const isLoading = templatesLoading || recordsLoading;
   const isDirty = Object.keys(dirtyRecords).length > 0;
@@ -365,7 +389,31 @@ export default function KertasKerjaTable({
     field: keyof RecordKertasKerja,
     val: string,
   ) => {
-    if (!canUpdate) return;
+    if (
+      !canEditActiveSheet ||
+      (isKertasKerjaRealisasiField(field) &&
+        isKertasKerjaRealisasiMonthLocked({
+          monthWork: month,
+          isSuperAdmin,
+        })) ||
+      (isKertasKerjaRenominasiField(field) &&
+        isKertasKerjaRenominasiMonthLocked({
+          monthWork: month,
+          isSuperAdmin,
+        })) ||
+      (isKertasKerjaNominasiField(field) &&
+        isKertasKerjaNominasiMonthLocked({
+          monthWork: month,
+          isSuperAdmin,
+        })) ||
+      (isKertasKerjaKeteranganField(field) &&
+        isKertasKerjaKeteranganMonthLocked({
+          monthWork: month,
+          isSuperAdmin,
+        }))
+    ) {
+      return;
+    }
 
     const key = `${templateId}_${month}`;
 
@@ -584,6 +632,8 @@ export default function KertasKerjaTable({
 
   const autoSyncLabel = (() => {
     if (!canUpdate) return "Mode baca saja — tanpa hak UPDATE";
+    if (isEditableSheetScopeLoading) return "Memuat akses edit sheet...";
+    if (!canEditActiveSheet) return "Mode baca saja — sheet tidak ditugaskan";
     if (!isOnline || autoSyncStatus === "offline") {
       return "Offline — perubahan tertunda";
     }
@@ -627,7 +677,7 @@ export default function KertasKerjaTable({
     event: React.KeyboardEvent<HTMLTableElement>,
   ) => {
     if (
-      !canUpdate ||
+      !canEditActiveSheet ||
       event.key !== "Enter" ||
       event.shiftKey ||
       event.nativeEvent.isComposing
@@ -726,7 +776,7 @@ export default function KertasKerjaTable({
       }`;
     };
 
-    const effectiveReadOnly = !canUpdate || readOnly;
+    const effectiveReadOnly = !canEditActiveSheet || readOnly;
     const [val, setVal] = useState(formatValue(defaultValue));
 
     useEffect(() => {
@@ -1800,26 +1850,26 @@ export default function KertasKerjaTable({
   return (
     <div className="bg-white rounded-xl border border-slate-200 overflow-hidden flex flex-col w-full h-full min-h-0 shadow-sm">
       <div className="p-3 border-b border-slate-100 bg-gradient-to-r from-primary to-primary-dark flex flex-wrap justify-between items-center gap-4 shrink-0 shadow-sm">
-        <div className="flex flex-col gap-1.5 bg-white/10 rounded p-2 border border-white/20">
-          <span className="text-white text-xs font-bold leading-none">
+        <div className="flex flex-col gap-1 rounded border border-white/20 bg-white/10 px-2 py-1.5">
+          <span className="text-[10px] font-bold leading-none text-white">
             Keterangan:
           </span>
-          <div className="flex gap-4">
-            <div className="flex items-center gap-1.5">
-              <div className="w-5 h-3 bg-red-500 border border-black/10 rounded-sm"></div>
-              <span className="text-white text-xs font-medium">
+          <div className="flex gap-3">
+            <div className="flex items-center gap-1">
+              <div className="h-2.5 w-4 rounded-sm border border-black/10 bg-red-500"></div>
+              <span className="text-[10px] font-medium leading-none text-white">
                 : HOP &le;5 Hari
               </span>
             </div>
-            <div className="flex items-center gap-1.5">
-              <div className="w-5 h-3 bg-yellow-300 border border-black/10 rounded-sm"></div>
-              <span className="text-white text-xs font-medium">
+            <div className="flex items-center gap-1">
+              <div className="h-2.5 w-4 rounded-sm border border-black/10 bg-yellow-300"></div>
+              <span className="text-[10px] font-medium leading-none text-white">
                 : HOP &gt;5 - 10 Hari
               </span>
             </div>
-            <div className="flex items-center gap-1.5">
-              <div className="w-5 h-3 bg-green-500 border border-black/10 rounded-sm"></div>
-              <span className="text-white text-xs font-medium">
+            <div className="flex items-center gap-1">
+              <div className="h-2.5 w-4 rounded-sm border border-black/10 bg-green-500"></div>
+              <span className="text-[10px] font-medium leading-none text-white">
                 : HOP &gt;10 Hari
               </span>
             </div>
@@ -1831,12 +1881,14 @@ export default function KertasKerjaTable({
             role="status"
             aria-live="polite"
             title={
-              canUpdate
-                ? "Auto-save 3 detik setelah edit; auto-refresh setiap 5 detik saat tabel tidak sedang digunakan"
-                : "Seluruh data hanya dapat dilihat karena Anda tidak memiliki hak UPDATE"
+              !canUpdate
+                ? "Seluruh data hanya dapat dilihat karena Anda tidak memiliki hak UPDATE"
+                : !canEditActiveSheet
+                  ? "Sheet ini hanya dapat dilihat karena tidak ditugaskan ke peran Anda"
+                  : "Auto-save 3 detik setelah edit; auto-refresh setiap 5 detik saat tabel tidak sedang digunakan"
             }
             className={`flex items-center gap-1.5 rounded-md border px-3 py-2 text-xs font-semibold shadow-sm ${
-              !canUpdate
+              !canEditActiveSheet
                 ? "border-amber-200 bg-amber-50 text-amber-800"
                 : !isOnline || autoSyncStatus === "offline"
                   ? "border-amber-200 bg-amber-50 text-amber-700"
@@ -1847,7 +1899,7 @@ export default function KertasKerjaTable({
                       : "border-white/30 bg-white/15 text-white"
             }`}
           >
-            {!canUpdate ? (
+            {!canEditActiveSheet ? (
               <Lock size={15} aria-hidden="true" />
             ) : !isOnline || autoSyncStatus === "offline" ? (
               <CloudOff size={15} aria-hidden="true" />
@@ -1998,7 +2050,7 @@ export default function KertasKerjaTable({
           ref={tableRef}
           className="w-full border-collapse text-xs text-center min-w-max"
           onKeyDown={handleTableEnterNavigation}
-          aria-readonly={!canUpdate}
+          aria-readonly={!canEditActiveSheet}
         >
           <thead className="sticky top-0 z-30 shadow-sm">
             {/* Row 1 */}
@@ -2647,138 +2699,239 @@ export default function KertasKerjaTable({
                           );
                         })}
 
-                        {displayedMonths.map((m) => (
-                          <td
-                            key={`r-t-${m}`}
-                            className="border border-gray-200 p-1 bg-teal-50/50 dark:bg-teal-950/20"
-                          >
-                            <InputCell
-                              defaultValue={
-                                localRecords[`${template.id}_${m}`]?.terima
+                        {displayedMonths.map((m) => {
+                          const isLocked = isKertasKerjaRealisasiMonthLocked({
+                            monthWork: m,
+                            isSuperAdmin,
+                          });
+                          return (
+                            <td
+                              key={`r-t-${m}`}
+                              className={`border border-gray-200 p-1 ${
+                                isLocked
+                                  ? "bg-slate-100/80 dark:bg-slate-800/60"
+                                  : "bg-teal-50/50 dark:bg-teal-950/20"
+                              }`}
+                              title={
+                                isLocked
+                                  ? "Realisasi SAP hanya dapat diubah untuk bulan berjalan dan bulan sebelumnya"
+                                  : undefined
                               }
-                              onBlur={(v) =>
-                                handleRecordChange(template.id, m, "terima", v)
+                            >
+                              <InputCell
+                                defaultValue={
+                                  localRecords[`${template.id}_${m}`]?.terima
+                                }
+                                onBlur={(v) =>
+                                  handleRecordChange(
+                                    template.id,
+                                    m,
+                                    "terima",
+                                    v,
+                                  )
+                                }
+                                readOnly={isLocked}
+                                className="text-right"
+                              />
+                            </td>
+                          );
+                        })}
+                        {displayedMonths.map((m) => {
+                          const isLocked = isKertasKerjaRealisasiMonthLocked({
+                            monthWork: m,
+                            isSuperAdmin,
+                          });
+                          return (
+                            <td
+                              key={`r-p-${m}`}
+                              className={`border border-gray-200 p-1 ${
+                                isLocked
+                                  ? "bg-slate-100/80 dark:bg-slate-800/60"
+                                  : "bg-teal-50/50 dark:bg-teal-950/20"
+                              }`}
+                              title={
+                                isLocked
+                                  ? "Realisasi SAP hanya dapat diubah untuk bulan berjalan dan bulan sebelumnya"
+                                  : undefined
                               }
-                              className="text-right"
-                            />
-                          </td>
-                        ))}
-                        {displayedMonths.map((m) => (
-                          <td
-                            key={`r-p-${m}`}
-                            className="border border-gray-200 p-1 bg-teal-50/50 dark:bg-teal-950/20"
-                          >
-                            <InputCell
-                              defaultValue={
-                                localRecords[`${template.id}_${m}`]?.pemakaian
+                            >
+                              <InputCell
+                                defaultValue={
+                                  localRecords[`${template.id}_${m}`]?.pemakaian
+                                }
+                                onBlur={(v) =>
+                                  handleRecordChange(
+                                    template.id,
+                                    m,
+                                    "pemakaian",
+                                    v,
+                                  )
+                                }
+                                readOnly={isLocked}
+                                className="text-right"
+                              />
+                            </td>
+                          );
+                        })}
+                        {displayedMonths.map((m) => {
+                          const isLocked = isKertasKerjaRealisasiMonthLocked({
+                            monthWork: m,
+                            isSuperAdmin,
+                          });
+                          return (
+                            <td
+                              key={`r-s-${m}`}
+                              className={`border border-gray-200 p-1 ${
+                                isLocked
+                                  ? "bg-slate-100/80 dark:bg-slate-800/60"
+                                  : "bg-teal-50/50 dark:bg-teal-950/20"
+                              }`}
+                              title={
+                                isLocked
+                                  ? "Realisasi SAP hanya dapat diubah untuk bulan berjalan dan bulan sebelumnya"
+                                  : undefined
                               }
-                              onBlur={(v) =>
-                                handleRecordChange(
-                                  template.id,
-                                  m,
-                                  "pemakaian",
-                                  v,
-                                )
+                            >
+                              <InputCell
+                                defaultValue={
+                                  localRecords[`${template.id}_${m}`]
+                                    ?.stock_akhir_bulan
+                                }
+                                onBlur={(v) =>
+                                  handleRecordChange(
+                                    template.id,
+                                    m,
+                                    "stock_akhir_bulan",
+                                    v,
+                                  )
+                                }
+                                readOnly={isLocked}
+                                className="text-right"
+                              />
+                            </td>
+                          );
+                        })}
+                        {displayedMonths.map((m) => {
+                          const isLocked = isKertasKerjaRealisasiMonthLocked({
+                            monthWork: m,
+                            isSuperAdmin,
+                          });
+                          return (
+                            <td
+                              key={`r-sh-${m}`}
+                              className={`border border-gray-200 p-1 ${
+                                isLocked
+                                  ? "bg-slate-100/80 dark:bg-slate-800/60"
+                                  : "bg-teal-50/50 dark:bg-teal-950/20"
+                              }`}
+                              title={
+                                isLocked
+                                  ? "Realisasi SAP hanya dapat diubah untuk bulan berjalan dan bulan sebelumnya"
+                                  : undefined
                               }
-                              className="text-right"
-                            />
-                          </td>
-                        ))}
-                        {displayedMonths.map((m) => (
-                          <td
-                            key={`r-s-${m}`}
-                            className="border border-gray-200 p-1 bg-teal-50/50 dark:bg-teal-950/20"
-                          >
-                            <InputCell
-                              defaultValue={
-                                localRecords[`${template.id}_${m}`]
-                                  ?.stock_akhir_bulan
-                              }
-                              onBlur={(v) =>
-                                handleRecordChange(
-                                  template.id,
-                                  m,
-                                  "stock_akhir_bulan",
-                                  v,
-                                )
-                              }
-                              className="text-right"
-                            />
-                          </td>
-                        ))}
-                        {displayedMonths.map((m) => (
-                          <td
-                            key={`r-sh-${m}`}
-                            className="border border-gray-200 p-1 bg-teal-50/50 dark:bg-teal-950/20"
-                          >
-                            <InputCell
-                              defaultValue={
-                                localRecords[`${template.id}_${m}`]
-                                  ?.shop_akhir_bulan
-                              }
-                              onBlur={(v) =>
-                                handleRecordChange(
-                                  template.id,
-                                  m,
-                                  "shop_akhir_bulan",
-                                  v,
-                                )
-                              }
-                              className="text-right"
-                              bgColorClass={getHopColor(
-                                localRecords[`${template.id}_${m}`]
-                                  ?.shop_akhir_bulan,
-                              )}
-                              roundToInteger
-                            />
-                          </td>
-                        ))}
+                            >
+                              <InputCell
+                                defaultValue={
+                                  localRecords[`${template.id}_${m}`]
+                                    ?.shop_akhir_bulan
+                                }
+                                onBlur={(v) =>
+                                  handleRecordChange(
+                                    template.id,
+                                    m,
+                                    "shop_akhir_bulan",
+                                    v,
+                                  )
+                                }
+                                readOnly={isLocked}
+                                className="text-right"
+                                bgColorClass={getHopColor(
+                                  localRecords[`${template.id}_${m}`]
+                                    ?.shop_akhir_bulan,
+                                )}
+                                roundToInteger
+                              />
+                            </td>
+                          );
+                        })}
 
-                        {displayedMonths.map((m) => (
-                          <td
-                            key={`rn-p-${m}`}
-                            className="border border-gray-200 p-1 bg-indigo-50/50 dark:bg-indigo-950/20"
-                          >
-                            <InputCell
-                              defaultValue={
-                                localRecords[`${template.id}_${m}`]
-                                  ?.renominasi_pesan
+                        {displayedMonths.map((m) => {
+                          const isLocked = isKertasKerjaRenominasiMonthLocked({
+                            monthWork: m,
+                            isSuperAdmin,
+                          });
+                          return (
+                            <td
+                              key={`rn-p-${m}`}
+                              className={`border border-gray-200 p-1 ${
+                                isLocked
+                                  ? "bg-slate-100/80 dark:bg-slate-800/60"
+                                  : "bg-indigo-50/50 dark:bg-indigo-950/20"
+                              }`}
+                              title={
+                                isLocked
+                                  ? "Renominasi/Konfirmasi hanya dapat diubah untuk bulan berjalan"
+                                  : undefined
                               }
-                              onBlur={(v) =>
-                                handleRecordChange(
-                                  template.id,
-                                  m,
-                                  "renominasi_pesan",
-                                  v,
-                                )
+                            >
+                              <InputCell
+                                defaultValue={
+                                  localRecords[`${template.id}_${m}`]
+                                    ?.renominasi_pesan
+                                }
+                                onBlur={(v) =>
+                                  handleRecordChange(
+                                    template.id,
+                                    m,
+                                    "renominasi_pesan",
+                                    v,
+                                  )
+                                }
+                                readOnly={isLocked}
+                                className="text-right"
+                              />
+                            </td>
+                          );
+                        })}
+                        {displayedMonths.map((m) => {
+                          const isLocked = isKertasKerjaRenominasiMonthLocked({
+                            monthWork: m,
+                            isSuperAdmin,
+                          });
+                          return (
+                            <td
+                              key={`rn-pr-${m}`}
+                              className={`border border-gray-200 p-1 ${
+                                isLocked
+                                  ? "bg-slate-100/80 dark:bg-slate-800/60"
+                                  : "bg-indigo-50/50 dark:bg-indigo-950/20"
+                              }`}
+                              title={
+                                isLocked
+                                  ? "Renominasi/Konfirmasi hanya dapat diubah untuk bulan berjalan"
+                                  : undefined
                               }
-                              className="text-right"
-                            />
-                          </td>
-                        ))}
-                        {displayedMonths.map((m) => (
-                          <td
-                            key={`rn-pr-${m}`}
-                            className="border border-gray-200 p-1 bg-indigo-50/50 dark:bg-indigo-950/20"
-                          >
-                            <InputCell
-                              defaultValue={
-                                localRecords[`${template.id}_${m}`]
-                                  ?.renominaso_proyeksi_akhir_bulan
-                              }
-                              onBlur={(v) =>
-                                handleRecordChange(
-                                  template.id,
-                                  m,
-                                  "renominaso_proyeksi_akhir_bulan",
-                                  v,
-                                )
-                              }
-                              className="text-right"
-                              roundToInteger
-                            />
-                          </td>
-                        ))}
+                            >
+                              <InputCell
+                                defaultValue={
+                                  localRecords[`${template.id}_${m}`]
+                                    ?.renominaso_proyeksi_akhir_bulan
+                                }
+                                onBlur={(v) =>
+                                  handleRecordChange(
+                                    template.id,
+                                    m,
+                                    "renominaso_proyeksi_akhir_bulan",
+                                    v,
+                                  )
+                                }
+                                readOnly={isLocked}
+                                className="text-right"
+                                roundToInteger
+                              />
+                            </td>
+                          );
+                        })}
 
                         {displayedMonths.map((m) => (
                           <td
@@ -2812,59 +2965,92 @@ export default function KertasKerjaTable({
                           </td>
                         ))}
 
-                        {displayedMonths.map((m) => (
-                          <td
-                            key={`rc-p-${m}`}
-                            className="border border-gray-200 p-1 bg-sky-50/50 dark:bg-sky-950/20"
-                          >
-                            <InputCell
-                              defaultValue={
-                                localRecords[`${template.id}_${m}`]
-                                  ?.rencana_pesan
+                        {displayedMonths.map((m) => {
+                          const isLocked = isKertasKerjaNominasiMonthLocked({
+                            monthWork: m,
+                            isSuperAdmin,
+                          });
+                          return (
+                            <td
+                              key={`rc-p-${m}`}
+                              className={`border border-gray-200 p-1 ${
+                                isLocked
+                                  ? "bg-slate-100/80 dark:bg-slate-800/60"
+                                  : "bg-sky-50/50 dark:bg-sky-950/20"
+                              }`}
+                              title={
+                                isLocked
+                                  ? "Nominasi hanya dapat diubah untuk bulan berikutnya"
+                                  : undefined
                               }
-                              onBlur={(v) =>
-                                handleRecordChange(
-                                  template.id,
-                                  m,
-                                  "rencana_pesan",
-                                  v,
-                                )
+                            >
+                              <InputCell
+                                defaultValue={
+                                  localRecords[`${template.id}_${m}`]
+                                    ?.rencana_pesan
+                                }
+                                onBlur={(v) =>
+                                  handleRecordChange(
+                                    template.id,
+                                    m,
+                                    "rencana_pesan",
+                                    v,
+                                  )
+                                }
+                                readOnly={isLocked}
+                                className="text-right"
+                              />
+                            </td>
+                          );
+                        })}
+                        {displayedMonths.map((m) => {
+                          const isLocked = isKertasKerjaNominasiMonthLocked({
+                            monthWork: m,
+                            isSuperAdmin,
+                          });
+                          return (
+                            <td
+                              key={`rc-h-${m}`}
+                              className={`border border-gray-200 p-1 ${
+                                isLocked
+                                  ? "bg-slate-100/80 dark:bg-slate-800/60"
+                                  : "bg-sky-50/50 dark:bg-sky-950/20"
+                              }`}
+                              title={
+                                isLocked
+                                  ? "Nominasi hanya dapat diubah untuk bulan berikutnya"
+                                  : undefined
                               }
-                              className="text-right"
-                            />
-                          </td>
-                        ))}
-                        {displayedMonths.map((m) => (
-                          <td
-                            key={`rc-h-${m}`}
-                            className="border border-gray-200 p-1 bg-sky-50/50 dark:bg-sky-950/20"
-                          >
-                            <InputCell
-                              defaultValue={
-                                localRecords[`${template.id}_${m}`]?.rencana_hop
-                              }
-                              onBlur={(v) =>
-                                handleRecordChange(
-                                  template.id,
-                                  m,
-                                  "rencana_hop",
-                                  v,
-                                )
-                              }
-                              className="text-right"
-                              bgColorClass={getHopColor(
-                                localRecords[`${template.id}_${m}`]
-                                  ?.rencana_hop,
-                              )}
-                              roundToInteger
-                            />
-                          </td>
-                        ))}
+                            >
+                              <InputCell
+                                defaultValue={
+                                  localRecords[`${template.id}_${m}`]
+                                    ?.rencana_hop
+                                }
+                                onBlur={(v) =>
+                                  handleRecordChange(
+                                    template.id,
+                                    m,
+                                    "rencana_hop",
+                                    v,
+                                  )
+                                }
+                                readOnly={isLocked}
+                                className="text-right"
+                                bgColorClass={getHopColor(
+                                  localRecords[`${template.id}_${m}`]
+                                    ?.rencana_hop,
+                                )}
+                                roundToInteger
+                              />
+                            </td>
+                          );
+                        })}
 
                         <td className="border border-gray-200 p-1 text-center">
                           <select
                             aria-label={`Pola operasi ${template.site_name || template.id}`}
-                            aria-disabled={!canUpdate}
+                            aria-disabled={!canEditActiveSheet}
                             className="w-full min-w-[100px] px-1 py-1 text-xs font-medium border border-transparent hover:border-gray-300 focus:border-primary focus:ring-1 focus:ring-primary rounded outline-none transition-all bg-transparent focus:bg-white text-gray-900 disabled:cursor-default disabled:text-gray-700 disabled:hover:border-transparent"
                             value={
                               localRecords[
@@ -2882,7 +3068,7 @@ export default function KertasKerjaTable({
                                 );
                               });
                             }}
-                            disabled={!canUpdate}
+                            disabled={!canEditActiveSheet}
                           >
                             <option value="">-</option>
                             {polaOperasiList.map((pola) => (
@@ -2893,60 +3079,91 @@ export default function KertasKerjaTable({
                           </select>
                         </td>
 
-                        {displayedMonths.map((m) => (
-                          <td
-                            key={`k-k-${m}`}
-                            className="border border-gray-200 p-1"
-                          >
-                            <select
-                              value={
-                                localRecords[`${template.id}_${m}`]
-                                  ?.keterangan || ""
+                        {displayedMonths.map((m) => {
+                          const isLocked = isKertasKerjaKeteranganMonthLocked({
+                            monthWork: m,
+                            isSuperAdmin,
+                          });
+                          return (
+                            <td
+                              key={`k-k-${m}`}
+                              className={`border border-gray-200 p-1 ${
+                                isLocked
+                                  ? "bg-slate-100/80 dark:bg-slate-800/60"
+                                  : ""
+                              }`}
+                              title={
+                                isLocked
+                                  ? "Keterangan hanya dapat diubah untuk bulan berjalan dan bulan sebelumnya"
+                                  : undefined
                               }
-                              onChange={(event) =>
-                                handleRecordChange(
-                                  template.id,
-                                  m,
-                                  "keterangan",
-                                  event.target.value,
-                                )
-                              }
-                              disabled={!canUpdate}
-                              aria-disabled={!canUpdate}
-                              aria-label={`Keterangan ${template.site_name || template.id} ${m}`}
-                              className="w-full min-w-[150px] rounded border border-transparent bg-transparent px-1 py-1 text-left text-xs font-medium text-gray-900 outline-none transition-all hover:border-gray-300 focus:border-primary focus:bg-white focus:ring-1 focus:ring-primary disabled:cursor-default disabled:text-gray-700"
                             >
-                              <option value="">-</option>
-                              <option value="Keterbatasan BBM">
-                                Keterbatasan BBM
-                              </option>
-                              <option value="Lainnya">Lainnya</option>
-                            </select>
-                          </td>
-                        ))}
-                        {displayedMonths.map((m) => (
-                          <td
-                            key={`k-d-${m}`}
-                            className="border border-gray-200 p-1"
-                          >
-                            <InputCell
-                              defaultValue={
-                                localRecords[`${template.id}_${m}`]
-                                  ?.detail_keterangan
+                              <select
+                                value={
+                                  localRecords[`${template.id}_${m}`]
+                                    ?.keterangan || ""
+                                }
+                                onChange={(event) =>
+                                  handleRecordChange(
+                                    template.id,
+                                    m,
+                                    "keterangan",
+                                    event.target.value,
+                                  )
+                                }
+                                disabled={!canEditActiveSheet || isLocked}
+                                aria-disabled={!canEditActiveSheet || isLocked}
+                                aria-label={`Keterangan ${template.site_name || template.id} ${m}`}
+                                className="w-full min-w-[150px] rounded border border-transparent bg-transparent px-1 py-1 text-left text-xs font-medium text-gray-900 outline-none transition-all hover:border-gray-300 focus:border-primary focus:bg-white focus:ring-1 focus:ring-primary disabled:cursor-default disabled:text-gray-700"
+                              >
+                                <option value="">-</option>
+                                <option value="Keterbatasan BBM">
+                                  Keterbatasan BBM
+                                </option>
+                                <option value="Lainnya">Lainnya</option>
+                              </select>
+                            </td>
+                          );
+                        })}
+                        {displayedMonths.map((m) => {
+                          const isLocked = isKertasKerjaKeteranganMonthLocked({
+                            monthWork: m,
+                            isSuperAdmin,
+                          });
+                          return (
+                            <td
+                              key={`k-d-${m}`}
+                              className={`border border-gray-200 p-1 ${
+                                isLocked
+                                  ? "bg-slate-100/80 dark:bg-slate-800/60"
+                                  : ""
+                              }`}
+                              title={
+                                isLocked
+                                  ? "Detail Keterangan hanya dapat diubah untuk bulan berjalan dan bulan sebelumnya"
+                                  : undefined
                               }
-                              valueType="text"
-                              onBlur={(v) =>
-                                handleRecordChange(
-                                  template.id,
-                                  m,
-                                  "detail_keterangan",
-                                  v,
-                                )
-                              }
-                              className="text-left w-full min-w-[120px]"
-                            />
-                          </td>
-                        ))}
+                            >
+                              <InputCell
+                                defaultValue={
+                                  localRecords[`${template.id}_${m}`]
+                                    ?.detail_keterangan
+                                }
+                                valueType="text"
+                                onBlur={(v) =>
+                                  handleRecordChange(
+                                    template.id,
+                                    m,
+                                    "detail_keterangan",
+                                    v,
+                                  )
+                                }
+                                readOnly={isLocked}
+                                className="text-left w-full min-w-[120px]"
+                              />
+                            </td>
+                          );
+                        })}
                       </tr>
                     );
                   })}
@@ -3274,6 +3491,13 @@ export default function KertasKerjaTable({
         <div className="flex bg-gray-100 border-t border-gray-200 overflow-x-auto rounded-b-lg px-2 pt-2 gap-1 relative z-20">
           {availableUnits.map((unitName, idx) => {
             const isActive = activeUnitTab === unitName;
+            const isEditable =
+              canUpdate &&
+              !isEditableSheetScopeLoading &&
+              Boolean(
+                editableSheetScope?.allSheets ||
+                editableSheetScope?.sheetNames.includes(unitName),
+              );
             return (
               <button
                 key={unitName}
@@ -3297,6 +3521,13 @@ export default function KertasKerjaTable({
                   {String(idx + 1).padStart(2, "0")}
                 </span>
                 {unitName}
+                {!isEditable && (
+                  <Lock
+                    size={13}
+                    className="text-amber-600"
+                    aria-label="Sheet baca saja"
+                  />
+                )}
 
                 {/* Hides the bottom border of the container when active to create a seamless connection */}
                 {isActive && (

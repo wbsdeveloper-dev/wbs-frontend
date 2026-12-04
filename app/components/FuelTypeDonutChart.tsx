@@ -154,8 +154,11 @@ export default function FuelTypeDonutChart({
           },
         ];
 
-        if (item.modaRealisasi && Object.keys(item.modaRealisasi).length > 0) {
-          Object.entries(item.modaRealisasi as Record<string, number>)
+        if (
+          item.modaPenerimaan &&
+          Object.keys(item.modaPenerimaan).length > 0
+        ) {
+          Object.entries(item.modaPenerimaan as Record<string, number>)
             .filter(([_, val]) => val > 0)
             .forEach(([moda, val]) => {
               rows.push({
@@ -227,30 +230,26 @@ export default function FuelTypeDonutChart({
 
   const handleApply = () => {
     if (onStartDateChange && tempStartDate) onStartDateChange(tempStartDate);
-    if (onEndDateChange && tempEndDate) onEndDateChange(tempEndDate);
+    if (onEndDateChange && tempStartDate) onEndDateChange(tempStartDate);
     if (onModaChange) onModaChange(tempModa || null);
     setShowDateFilter(false);
   };
 
-  /** Format YYYY-MM-DD → human-readable Indonesian date */
+  /** Format YYYY-MM-DD → Indonesian month and year. */
   const formattedDate = (() => {
     try {
-      const start = new Date(startDate + "T00:00:00").toLocaleDateString(
-        "id-ID",
-        {
-          day: "numeric",
-          month: "long",
-          year: "numeric",
-        },
-      );
-      const end = new Date(endDate + "T00:00:00").toLocaleDateString("id-ID", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      });
+      const formatMonth = (value: string) =>
+        new Date(`${value.substring(0, 7)}-01T00:00:00`).toLocaleDateString(
+          "id-ID",
+          { month: "long", year: "numeric" },
+        );
+      const start = formatMonth(startDate);
+      const end = formatMonth(endDate);
       return start === end ? start : `${start} - ${end}`;
     } catch {
-      return startDate === endDate ? startDate : `${startDate} - ${endDate}`;
+      const start = startDate.substring(0, 7);
+      const end = endDate.substring(0, 7);
+      return start === end ? start : `${start} - ${end}`;
     }
   })();
 
@@ -290,12 +289,12 @@ export default function FuelTypeDonutChart({
   return (
     <div
       ref={chartRef}
-      className="bg-white rounded-xl p-6 border border-gray-200 flex flex-col h-full"
+      className="flex h-full min-w-0 flex-col rounded-xl border border-gray-200 bg-white p-4 sm:p-6"
     >
       {/* Header row */}
-      <div className="flex justify-between items-start">
-        <div className="flex flex-col">
-          <h3 className="text-lg font-semibold text-gray-900 whitespace-nowrap truncate mr-2">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-col">
+          <h3 className="mr-2 truncate text-base font-semibold text-gray-900 sm:text-lg">
             {title}
           </h3>
           {commodityOptions && onCommodityChange && (
@@ -319,7 +318,7 @@ export default function FuelTypeDonutChart({
             </div>
           )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <div className="export-buttons-container flex items-center bg-gray-100 rounded-lg p-0.5">
             <button
               onClick={handleExportImage}
@@ -337,17 +336,18 @@ export default function FuelTypeDonutChart({
             </button>
           </div>
           <div className="flex items-center gap-1">
-            {/* Date filter toggle */}
+            {/* Period filter toggle */}
             <button
               onClick={() => setShowDateFilter(!showDateFilter)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 cursor-pointer ${showDateFilter
-                ? "bg-secondary/10 text-primary border border-secondary/30"
-                : "text-gray-500 hover:bg-gray-100 border border-transparent"
-                }`}
+              className={`flex items-center gap-1 px-2 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 cursor-pointer sm:gap-1.5 sm:px-3 ${
+                showDateFilter
+                  ? "bg-secondary/10 text-primary border border-secondary/30"
+                  : "text-gray-500 hover:bg-gray-100 border border-transparent"
+              }`}
             >
               <Calendar className="w-4 h-4" />
               <span className="hidden sm:inline">
-                {onModaChange ? "Filter" : "Tanggal"}
+                {onModaChange ? "Filter" : "Periode"}
               </span>
               {showDateFilter ? (
                 <ChevronUp className="w-3.5 h-3.5" />
@@ -367,39 +367,28 @@ export default function FuelTypeDonutChart({
         </div>
       </div>
 
-      {/* Collapsible date picker & filters */}
+      {/* Collapsible month picker & filters */}
       {showDateFilter && (
         <div className="mt-3 p-3 bg-gray-50 rounded-lg border border-gray-200 animate-in slide-in-from-top-1">
-          <div className="grid grid-cols-2 gap-3 mb-3">
-            <div>
-              <label className="block text-xs font-medium text-gray-500 uppercase tracking-wider mb-1.5">
-                Tanggal Awal
-              </label>
-              <input
-                type="date"
-                value={tempStartDate ?? ""}
-                onChange={(e) => setTempStartDate(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg text-sm border border-gray-300
-                         bg-white text-gray-700
-                         focus:outline-none focus:ring-2 focus:ring-secondary/40 focus:border-secondary
-                         transition-all duration-200"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-500 uppercase tracking-wider mb-1.5">
-                Tanggal Akhir
-              </label>
-              <input
-                type="date"
-                value={tempEndDate ?? ""}
-                min={tempStartDate ?? undefined}
-                onChange={(e) => setTempEndDate(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg text-sm border border-gray-300
-                         bg-white text-gray-700
-                         focus:outline-none focus:ring-2 focus:ring-secondary/40 focus:border-secondary
-                         transition-all duration-200"
-              />
-            </div>
+          <div className="mb-3">
+            <label className="block text-xs font-medium text-gray-500 uppercase tracking-wider mb-1.5">
+              Bulan
+            </label>
+            <input
+              type="month"
+              value={tempStartDate?.substring(0, 7) ?? ""}
+              onChange={(e) => {
+                const selectedMonth = e.target.value
+                  ? `${e.target.value}-01`
+                  : "";
+                setTempStartDate(selectedMonth);
+                setTempEndDate(selectedMonth);
+              }}
+              className="w-full px-3 py-2 rounded-lg text-sm border border-gray-300
+                       bg-white text-gray-700
+                       focus:outline-none focus:ring-2 focus:ring-secondary/40 focus:border-secondary
+                       transition-all duration-200"
+            />
           </div>
 
           {onModaChange && (
@@ -439,10 +428,11 @@ export default function FuelTypeDonutChart({
           {tabs.map((type) => (
             <button
               key={type}
-              className={`px-3 py-1 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${filterType === type
-                ? "bg-primary text-white shadow-sm"
-                : "text-gray-600 hover:text-gray-900"
-                }`}
+              className={`px-3 py-1 rounded-md text-sm font-medium transition-all duration-200 cursor-pointer ${
+                filterType === type
+                  ? "bg-primary text-white shadow-sm"
+                  : "text-gray-600 hover:text-gray-900"
+              }`}
               onClick={() => changeFilterType(type)}
             >
               {type}
@@ -456,10 +446,7 @@ export default function FuelTypeDonutChart({
         <div className="flex-1 min-h-[250px] flex flex-col items-center justify-center gap-4 py-6">
           {/* Pulsing donut skeleton */}
           <div className="relative w-[180px] h-[180px]">
-            <svg
-              viewBox="0 0 180 180"
-              className="w-full h-full animate-pulse"
-            >
+            <svg viewBox="0 0 180 180" className="w-full h-full animate-pulse">
               <circle
                 cx="90"
                 cy="90"
@@ -476,10 +463,7 @@ export default function FuelTypeDonutChart({
           {/* Legend skeleton bars */}
           <div className="flex flex-wrap justify-center gap-3 px-4">
             {[100, 80, 60].map((w, i) => (
-              <div
-                key={i}
-                className="flex items-center gap-1.5 animate-pulse"
-              >
+              <div key={i} className="flex items-center gap-1.5 animate-pulse">
                 <span className="w-2.5 h-2.5 rounded-full bg-gray-200" />
                 <span
                   className="h-3 rounded bg-gray-200"
@@ -510,8 +494,8 @@ export default function FuelTypeDonutChart({
                       fill={
                         entry.originalIndex !== -1
                           ? CHART_COLORS[
-                          entry.originalIndex % CHART_COLORS.length
-                          ]
+                              entry.originalIndex % CHART_COLORS.length
+                            ]
                           : "#cbd5e1" // gray for Lain-lain
                       }
                     />
@@ -526,7 +510,9 @@ export default function FuelTypeDonutChart({
                         .replace(".", ",");
                       return (
                         <div className="bg-white px-3 py-2 rounded-lg shadow-lg border border-gray-200 text-sm">
-                          <p className="font-medium text-gray-900">{item.name}</p>
+                          <p className="font-medium text-gray-900">
+                            {item.name}
+                          </p>
                           <p className="text-gray-600">{pct}%</p>
                         </div>
                       );
@@ -539,7 +525,7 @@ export default function FuelTypeDonutChart({
           </div>
 
           {/* Keep one legend item per row so the visual order is unambiguous. */}
-          <div className="w-full max-h-[80px] overflow-y-auto px-4 space-y-1">
+          <div className="w-full max-h-[80px] overflow-y-auto px-2 sm:px-4 space-y-1">
             {chartData.map((item, index) => {
               const pct = ((item.value / total) * 100)
                 .toFixed(2)
@@ -558,7 +544,7 @@ export default function FuelTypeDonutChart({
                     className="w-3 h-3 rounded-full flex-shrink-0"
                     style={{ backgroundColor: color }}
                   />
-                  <span className="text-gray-700">
+                  <span className="min-w-0 break-words text-gray-700">
                     {item.name} ({pct}%)
                   </span>
                 </div>
@@ -583,7 +569,7 @@ export default function FuelTypeDonutChart({
       {/* Dynamic footer */}
       <p className="text-xs text-gray-500 mt-auto pt-4 border-t border-gray-200 min-h-[32px]">
         {descriptionPrefix} pada setiap{" "}
-        {filterType?.toLowerCase() ?? "pembangkit"} PLN EPI per tanggal{" "}
+        {filterType?.toLowerCase() ?? "pembangkit"} PLN EPI periode{" "}
         {formattedDate}
       </p>
     </div>

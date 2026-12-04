@@ -51,7 +51,11 @@ class UserApiError extends Error {
 async function userFetch<T>(
   path: string,
   options: RequestInit = {},
-): Promise<{ data: T; meta?: ApiResponse["meta"]; pagination?: ApiResponse["pagination"] }> {
+): Promise<{
+  data: T;
+  meta?: ApiResponse["meta"];
+  pagination?: ApiResponse["pagination"];
+}> {
   const url = `${USER_API_HOST}${path}`;
   const accessToken = getAccessToken();
 
@@ -106,6 +110,16 @@ export interface Role {
   id: string;
   name: string;
   description: string;
+}
+
+export interface RoleBbmRegionScope {
+  id: string;
+  name: string;
+}
+
+export interface RoleKertasKerjaSheetScope {
+  id: string;
+  name: string;
 }
 
 export interface User {
@@ -179,7 +193,12 @@ export const userKeys = {
   all: ["users"] as const,
   roles: () => [...userKeys.all, "roles"] as const,
   roleResources: () => [...userKeys.roles(), "resources"] as const,
-  rolePrivileges: (id: string) => [...userKeys.roles(), "privileges", id] as const,
+  rolePrivileges: (id: string) =>
+    [...userKeys.roles(), "privileges", id] as const,
+  roleBbmRegions: (id: string) =>
+    [...userKeys.roles(), "bbm-regions", id] as const,
+  roleKertasKerjaSheets: (id: string) =>
+    [...userKeys.roles(), "kertas-kerja-sheets", id] as const,
   users: (filters?: {
     page?: number;
     limit?: number;
@@ -265,7 +284,37 @@ export function getRolePrivileges(id: string) {
   return userFetchData<PrivilegeMapping[]>(`/roles/${id}/privileges`);
 }
 
-export function updateRolePrivileges(id: string, payload: { privileges: PrivilegeMapping[] }) {
+export function getRoleBbmRegions(id: string) {
+  return userFetchData<RoleBbmRegionScope[]>(`/roles/${id}/bbm-regions`);
+}
+
+export function updateRoleBbmRegions(id: string, regionIds: string[]) {
+  return userFetchData<{ message: string }>(`/roles/${id}/bbm-regions`, {
+    method: "PUT",
+    body: JSON.stringify({ regionIds }),
+  });
+}
+
+export function getRoleKertasKerjaSheets(id: string) {
+  return userFetchData<RoleKertasKerjaSheetScope[]>(
+    `/roles/${id}/kertas-kerja-sheets`,
+  );
+}
+
+export function updateRoleKertasKerjaSheets(id: string, unitIds: string[]) {
+  return userFetchData<{ message: string }>(
+    `/roles/${id}/kertas-kerja-sheets`,
+    {
+      method: "PUT",
+      body: JSON.stringify({ unitIds }),
+    },
+  );
+}
+
+export function updateRolePrivileges(
+  id: string,
+  payload: { privileges: PrivilegeMapping[] },
+) {
   return userFetchData<{ success: boolean }>(`/roles/${id}/privileges`, {
     method: "PUT",
     body: JSON.stringify(payload),
@@ -285,7 +334,9 @@ export function useRoles(options?: Partial<UseQueryOptions<Role[]>>) {
 }
 
 export function useCreateRole(
-  options?: Partial<UseMutationOptions<Role, Error, { name: string; description: string }>>,
+  options?: Partial<
+    UseMutationOptions<Role, Error, { name: string; description: string }>
+  >,
 ) {
   const qc = useQueryClient();
   return useMutation({
@@ -299,7 +350,9 @@ export function useCreateRole(
 }
 
 export function useDeleteRole(
-  options?: Partial<UseMutationOptions<{ success: boolean; message: string }, Error, string>>,
+  options?: Partial<
+    UseMutationOptions<{ success: boolean; message: string }, Error, string>
+  >,
 ) {
   const qc = useQueryClient();
   return useMutation({
@@ -312,7 +365,9 @@ export function useDeleteRole(
   });
 }
 
-export function useRoleResources(options?: Partial<UseQueryOptions<ResourceDefinition[]>>) {
+export function useRoleResources(
+  options?: Partial<UseQueryOptions<ResourceDefinition[]>>,
+) {
   return useQuery({
     queryKey: userKeys.roleResources(),
     queryFn: () => getRoleResources(),
@@ -320,7 +375,10 @@ export function useRoleResources(options?: Partial<UseQueryOptions<ResourceDefin
   });
 }
 
-export function useRolePrivileges(id: string, options?: Partial<UseQueryOptions<PrivilegeMapping[]>>) {
+export function useRolePrivileges(
+  id: string,
+  options?: Partial<UseQueryOptions<PrivilegeMapping[]>>,
+) {
   return useQuery({
     queryKey: userKeys.rolePrivileges(id),
     queryFn: () => getRolePrivileges(id),
@@ -329,20 +387,100 @@ export function useRolePrivileges(id: string, options?: Partial<UseQueryOptions<
   });
 }
 
+export function useRoleBbmRegions(
+  id: string,
+  options?: Partial<UseQueryOptions<RoleBbmRegionScope[]>>,
+) {
+  return useQuery({
+    queryKey: userKeys.roleBbmRegions(id),
+    queryFn: () => getRoleBbmRegions(id),
+    enabled: !!id,
+    ...options,
+  });
+}
+
+export function useUpdateRoleBbmRegions(
+  options?: Partial<
+    UseMutationOptions<
+      { message: string },
+      Error,
+      { id: string; regionIds: string[] }
+    >
+  >,
+) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, regionIds }) => updateRoleBbmRegions(id, regionIds),
+    onSuccess: (...args) => {
+      const variables = args[1];
+      qc.invalidateQueries({
+        queryKey: userKeys.roleBbmRegions(variables.id),
+      });
+      options?.onSuccess?.(...args);
+    },
+    ...options,
+  });
+}
+
+export function useRoleKertasKerjaSheets(
+  id: string,
+  options?: Partial<UseQueryOptions<RoleKertasKerjaSheetScope[]>>,
+) {
+  return useQuery({
+    queryKey: userKeys.roleKertasKerjaSheets(id),
+    queryFn: () => getRoleKertasKerjaSheets(id),
+    enabled: !!id,
+    ...options,
+  });
+}
+
+export function useUpdateRoleKertasKerjaSheets(
+  options?: Partial<
+    UseMutationOptions<
+      { message: string },
+      Error,
+      { id: string; unitIds: string[] }
+    >
+  >,
+) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, unitIds }) => updateRoleKertasKerjaSheets(id, unitIds),
+    onSuccess: (...args) => {
+      const variables = args[1];
+      qc.invalidateQueries({
+        queryKey: userKeys.roleKertasKerjaSheets(variables.id),
+      });
+      options?.onSuccess?.(...args);
+    },
+    ...options,
+  });
+}
+
 export function useUpdateRolePrivileges(
-  options?: Partial<UseMutationOptions<{ success: boolean }, Error, { id: string; payload: { privileges: PrivilegeMapping[] } }>>
+  options?: Partial<
+    UseMutationOptions<
+      { success: boolean },
+      Error,
+      { id: string; payload: { privileges: PrivilegeMapping[] } }
+    >
+  >,
 ) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, payload }) => updateRolePrivileges(id, payload),
     onSuccess: (_, { id }, ...args) => {
       qc.invalidateQueries({ queryKey: userKeys.rolePrivileges(id) });
-      options?.onSuccess?.(_, {
-        id,
-        payload: {
-          privileges: []
-        }
-      }, ...args);
+      options?.onSuccess?.(
+        _,
+        {
+          id,
+          payload: {
+            privileges: [],
+          },
+        },
+        ...args,
+      );
     },
     ...options,
   });

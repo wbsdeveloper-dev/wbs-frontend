@@ -99,7 +99,7 @@ function DeleteConfirmModal({
         </div>
       </div>
     </div>,
-    document.body
+    document.body,
   );
 }
 
@@ -140,7 +140,7 @@ export function UserTable({
   const [showFilters, setShowFilters] = useState(false);
   const [localSearch, setLocalSearch] = useState(filters.search || "");
   const [localStatus, setLocalStatus] = useState(filters.status || "");
-  
+
   const { hasPrivilege } = usePrivilege();
   const canUpdate = hasPrivilege("users", "UPDATE");
   const canDelete = hasPrivilege("users", "DELETE");

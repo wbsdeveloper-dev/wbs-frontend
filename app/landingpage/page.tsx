@@ -5,11 +5,16 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { useEffect } from "react";
 import { useAuth } from "@/components/providers/auth-provider";
+import { usePrivilege } from "@/hooks/usePrivilege";
+import { getProjectEntryRoute } from "@/lib/project-access";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 
 export default function DashboardSelection() {
   const router = useRouter();
   const { isAuthenticated, isLoading, logout } = useAuth();
+  const { hasPrivilege } = usePrivilege();
+  const gasEntryRoute = getProjectEntryRoute("gas", hasPrivilege);
+  const bbmEntryRoute = getProjectEntryRoute("bbm", hasPrivilege);
 
   // Redirect to login if not authenticated
   useEffect(() => {
@@ -36,7 +41,7 @@ export default function DashboardSelection() {
   }
 
   return (
-    <div className="h-screen relative overflow-hidden flex flex-col bg-white dark:bg-slate-950">
+    <div className="relative min-h-screen min-h-dvh overflow-x-hidden overflow-y-auto flex flex-col bg-white dark:bg-slate-950">
       {/* Subtle gradient overlay for depth */}
       <div className="absolute inset-0 bg-gradient-to-br from-slate-50 via-white to-slate-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950" />
 
@@ -54,22 +59,24 @@ export default function DashboardSelection() {
       </div>
 
       {/* Header with logos */}
-      <header className="relative z-10 px-6 py-3 md:px-8 md:py-4">
+      <header className="relative z-10 px-3 py-3 sm:px-6 md:px-8 md:py-4">
         <div className="flex items-center justify-between max-w-7xl mx-auto">
           <button
             onClick={() => logout()}
-            className="flex items-center gap-2 text-slate-600 hover:text-primary transition-colors group"
+            className="flex shrink-0 items-center gap-1.5 text-slate-600 hover:text-primary transition-colors group"
           >
             <ArrowLeft
               size={20}
               className="group-hover:-translate-x-1 transition-transform"
             />
-            <span className="text-sm font-medium">Kembali</span>
+            <span className="hidden text-sm font-medium sm:inline">
+              Kembali
+            </span>
           </button>
 
-          <div className="flex items-center gap-3 md:gap-6">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3 md:gap-6">
             <ThemeToggle compact />
-            <div className="w-[60px] md:w-[80px] lg:w-[100px]">
+            <div className="w-12 sm:w-[60px] md:w-[80px] lg:w-[100px]">
               <Image
                 src="/logos/danantara.png"
                 alt="Danantara logo"
@@ -85,7 +92,7 @@ export default function DashboardSelection() {
                 className="theme-logo-surface hidden h-auto w-full object-contain dark:block"
               />
             </div>
-            <div className="mb-3 w-[40px] md:w-[50px] lg:w-[60px]">
+            <div className="mb-2 w-8 sm:mb-3 sm:w-[40px] md:w-[50px] lg:w-[60px]">
               <Image
                 src="/logos/SucofindoIdSurvey.png"
                 alt="Sucofindo logo"
@@ -106,16 +113,16 @@ export default function DashboardSelection() {
               alt="PLN EPI logo"
               width={100}
               height={30}
-              className="theme-logo-surface object-contain w-[60px] md:w-[80px] lg:w-[100px]"
+              className="theme-logo-surface object-contain w-[52px] sm:w-[60px] md:w-[80px] lg:w-[100px]"
             />
           </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-4 md:py-6">
+      <main className="relative z-10 flex-1 flex flex-col items-center justify-start px-4 py-4 md:justify-center md:py-6">
         {/* Title Section */}
-        <div className="text-center mb-6 md:mb-8">
+        <div className="text-center mb-5 md:mb-8">
           <div className="w-20 h-1 bg-gradient-to-r from-secondary to-primary/30 rounded-full mx-auto mb-4" />
           <h1 className="text-slate-800 dark:text-slate-100 text-2xl md:text-3xl lg:text-4xl font-bold mb-2 leading-tight tracking-tight">
             Pilih Dashboard
@@ -131,20 +138,21 @@ export default function DashboardSelection() {
         </div>
 
         {/* Dashboard Cards */}
-        <div className="flex flex-col md:flex-row gap-4 md:gap-6 w-full max-w-4xl">
+        <div className="flex w-full max-w-4xl flex-col gap-4 md:flex-row md:gap-6">
           {/* Gas Pipa Card */}
-          <div className="flex-1 group">
+          <div className={`flex-1 group ${!gasEntryRoute ? "opacity-60" : ""}`}>
             <a
-              href="/dashboard/gas"
+              href={gasEntryRoute ?? "#"}
+              aria-disabled={!gasEntryRoute}
               onClick={(e) => {
                 e.preventDefault();
-                router.push("/dashboard/gas");
+                if (gasEntryRoute) router.push(gasEntryRoute);
               }}
-              className="relative bg-[var(--surface)] rounded-2xl p-5 md:p-6
-                border border-slate-200 dark:border-slate-700 hover:border-secondary/50
-                cursor-pointer transition-all duration-300
-                shadow-lg shadow-slate-200/50 hover:shadow-xl hover:shadow-[#14a2bb]/20
-                hover:scale-[1.02] block no-underline"
+              className={`relative bg-[var(--surface)] rounded-2xl p-5 md:p-6
+                border border-slate-200 dark:border-slate-700
+                ${gasEntryRoute ? "hover:border-secondary/50 cursor-pointer hover:shadow-xl hover:shadow-[#14a2bb]/20 hover:scale-[1.02]" : "cursor-not-allowed"}
+                transition-all duration-300
+                shadow-lg shadow-slate-200/50 block no-underline`}
             >
               {/* Icon */}
               <div
@@ -175,7 +183,7 @@ export default function DashboardSelection() {
                 transition-all duration-300"
               >
                 <span className="text-slate-700 dark:text-slate-200 font-medium">
-                  Akses Dashboard
+                  {gasEntryRoute ? "Akses Dashboard" : "Tidak ada akses"}
                 </span>
                 <ChevronRight className="w-5 h-5 text-secondary group-hover:translate-x-1 transition-transform" />
               </div>
@@ -183,18 +191,19 @@ export default function DashboardSelection() {
           </div>
 
           {/* BBM Card */}
-          <div className="flex-1 group">
+          <div className={`flex-1 group ${!bbmEntryRoute ? "opacity-60" : ""}`}>
             <a
-              href="/dashboard/bbm"
+              href={bbmEntryRoute ?? "#"}
+              aria-disabled={!bbmEntryRoute}
               onClick={(e) => {
                 e.preventDefault();
-                router.push("/dashboard/bbm");
+                if (bbmEntryRoute) router.push(bbmEntryRoute);
               }}
-              className="relative bg-[var(--surface)] rounded-2xl p-5 md:p-6
-                border border-slate-200 dark:border-slate-700 hover:border-[#fb923c]/50
-                cursor-pointer transition-all duration-300
-                shadow-lg shadow-slate-200/50 hover:shadow-xl hover:shadow-[#fb923c]/20
-                hover:scale-[1.02] block no-underline"
+              className={`relative bg-[var(--surface)] rounded-2xl p-5 md:p-6
+                border border-slate-200 dark:border-slate-700
+                ${bbmEntryRoute ? "hover:border-[#fb923c]/50 cursor-pointer hover:shadow-xl hover:shadow-[#fb923c]/20 hover:scale-[1.02]" : "cursor-not-allowed"}
+                transition-all duration-300
+                shadow-lg shadow-slate-200/50 block no-underline`}
             >
               {/* Icon */}
               <div
@@ -225,7 +234,7 @@ export default function DashboardSelection() {
                 transition-all duration-300"
               >
                 <span className="text-slate-700 dark:text-slate-200 font-medium">
-                  Akses Dashboard
+                  {bbmEntryRoute ? "Akses Dashboard" : "Tidak ada akses"}
                 </span>
                 <ChevronRight className="w-5 h-5 text-[#fb923c] group-hover:translate-x-1 transition-transform" />
               </div>
@@ -287,7 +296,7 @@ export default function DashboardSelection() {
       </main>
 
       {/* Footer */}
-      <footer className="relative z-10 px-6 py-3 text-center">
+      <footer className="relative z-10 shrink-0 px-4 py-3 text-center sm:px-6">
         <p className="text-slate-400 text-xs">
           © 2026 Sucofindo. All rights reserved.
         </p>

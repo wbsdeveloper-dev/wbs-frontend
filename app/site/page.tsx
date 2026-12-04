@@ -83,7 +83,7 @@ export default function SitePage() {
   return (
     <div className="min-h-screen p-4 md:p-6 lg:p-8">
       {/* Breadcrumb */}
-      <div className="flex items-center gap-2 text-sm text-gray-500 mb-2 animate-fadeIn">
+      <div className="flex flex-wrap items-center gap-1.5 text-xs text-gray-500 mb-2 animate-fadeIn sm:gap-2 sm:text-sm">
         <span>Dashboard</span>
         <span className="text-gray-400">/</span>
         <span className="text-primary font-medium">Pemasok & Pembangkit</span>
@@ -102,10 +102,10 @@ export default function SitePage() {
 
       {/* Tab bar + Action buttons */}
       <div
-        className="flex items-center justify-between border-b border-gray-200 mb-6 animate-fadeIn"
+        className="flex flex-col gap-2 border-b border-gray-200 mb-6 animate-fadeIn sm:flex-row sm:items-end sm:justify-between"
         style={{ animationDelay: "100ms" }}
       >
-        <div className="flex">
+        <div className="flex max-w-full overflow-x-auto">
           {tabs.map((tab, idx) => {
             const Icon = tab.icon;
             const isActive = activeTab === idx;
@@ -113,10 +113,11 @@ export default function SitePage() {
               <button
                 key={idx}
                 onClick={() => setActiveTab(idx)}
-                className={`relative flex items-center gap-2 px-4 py-3 text-sm font-medium transition-all duration-200 cursor-pointer ${isActive
-                  ? "text-primary"
-                  : "text-gray-500 hover:text-gray-700"
-                  }`}
+                className={`relative flex shrink-0 items-center gap-2 px-3 py-3 text-sm font-medium transition-all duration-200 cursor-pointer sm:px-4 ${
+                  isActive
+                    ? "text-primary"
+                    : "text-gray-500 hover:text-gray-700"
+                }`}
               >
                 <Icon size={16} />
                 {tab.label}
@@ -128,16 +129,14 @@ export default function SitePage() {
           })}
         </div>
 
-        <div className="flex gap-2 mb-2">
+        <div className="flex max-w-full gap-2 overflow-x-auto pb-2 sm:mb-2 sm:pb-0">
           {canCreate && (
             <button
               onClick={handleAddButtonClick}
-              className="flex items-center gap-2 px-4 py-2.5 bg-primary text-white text-sm font-medium rounded-lg hover:bg-[#0d4a5c] transition-all duration-200 hover:shadow-md active:scale-95"
+              className="flex shrink-0 items-center gap-2 px-4 py-2.5 bg-primary text-white text-sm font-medium rounded-lg hover:bg-[#0d4a5c] transition-all duration-200 hover:shadow-md active:scale-95"
             >
               <Plus size={18} />
-              {activeTab === 0
-                ? "Tambah"
-                : "Tambah Relasi"}
+              {activeTab === 0 ? "Tambah" : "Tambah Relasi"}
             </button>
           )}
         </div>

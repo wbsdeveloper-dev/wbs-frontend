@@ -27,6 +27,7 @@ import {
 import { useModal } from "@/app/_hooks";
 import { usePrivilege } from "@/hooks/usePrivilege";
 import { useAuth } from "@/components/providers/auth-provider";
+import { getProjectEntryRoute } from "@/lib/project-access";
 import { useRouter } from "next/navigation";
 
 // Component imports
@@ -444,6 +445,7 @@ export default function Home() {
   const { isLoading: isAuthLoading } = useAuth();
 
   const canRead = hasPrivilege("dashboard", "READ");
+  const fallbackRoute = getProjectEntryRoute("bbm", hasPrivilege);
 
   const { isOpen, open, close } = useModal();
   const [filterType, setFilterType] = useState<string | null>("TBBM");
@@ -526,24 +528,18 @@ export default function Home() {
   const formattedNominationPeriod = useMemo(() => {
     try {
       if (!nominationStartDate || !nominationEndDate) return "";
-      const start = new Date(
-        nominationStartDate + "T00:00:00",
-      ).toLocaleDateString("id-ID", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      });
-      const end = new Date(nominationEndDate + "T00:00:00").toLocaleDateString(
-        "id-ID",
-        {
-          day: "numeric",
-          month: "short",
-          year: "numeric",
-        },
-      );
-      return `${start} - ${end}`;
+      const formatMonth = (value: string) =>
+        new Date(`${value.substring(0, 7)}-01T00:00:00`).toLocaleDateString(
+          "id-ID",
+          { month: "long", year: "numeric" },
+        );
+      const start = formatMonth(nominationStartDate);
+      const end = formatMonth(nominationEndDate);
+      return start === end ? start : `${start} - ${end}`;
     } catch {
-      return `${nominationStartDate} - ${nominationEndDate}`;
+      const start = nominationStartDate.substring(0, 7);
+      const end = nominationEndDate.substring(0, 7);
+      return start === end ? start : `${start} - ${end}`;
     }
   }, [nominationStartDate, nominationEndDate]);
 
@@ -677,7 +673,7 @@ export default function Home() {
       graphicProduct.length > 0 ? graphicProduct.join(",") : null,
     );
 
-  // 1. Card Volume BBM Donut Chart (Real Data)
+  // 1. Card Volume BBM Donut Chart from Kertas Kerja Rakor receipts
   const dataPieChart = useMemo(() => {
     if (!bbmMonthlyData) return [];
 
@@ -700,36 +696,35 @@ export default function Home() {
 
     const groups: Record<
       string,
-      { value: number; modaRealisasi: Record<string, number> }
+      { value: number; modaPenerimaan: Record<string, number> }
     > = {};
 
     filtered.forEach((record) => {
-      // Group by TBBM or Pembangkit based on filterType
+      // Group Kertas Kerja Rakor receipts by TBBM or Pembangkit.
       const key =
         filterType === "TBBM"
           ? record.tbbm || "Tidak Tersedia Data"
           : record.pembangkit || "Tidak Tersedia Data";
 
-      // Always use realization value
-      const value = record.realization || 0;
+      const value = record.receipt || 0;
       const moda = record.moda || "Lainnya";
 
       if (!groups[key]) {
-        groups[key] = { value: 0, modaRealisasi: {} };
+        groups[key] = { value: 0, modaPenerimaan: {} };
       }
       groups[key].value += value;
 
-      if (!groups[key].modaRealisasi[moda]) {
-        groups[key].modaRealisasi[moda] = 0;
+      if (!groups[key].modaPenerimaan[moda]) {
+        groups[key].modaPenerimaan[moda] = 0;
       }
-      groups[key].modaRealisasi[moda] += value;
+      groups[key].modaPenerimaan[moda] += value;
     });
 
     return Object.entries(groups)
       .map(([name, data]) => ({
         name,
         value: data.value,
-        modaRealisasi: data.modaRealisasi,
+        modaPenerimaan: data.modaPenerimaan,
       }))
       .filter((item) => item.value > 0)
       .sort((a, b) => b.value - a.value); // Sort descending
@@ -741,9 +736,9 @@ export default function Home() {
     distributionModa,
   ]);
 
-  // Data for Pencapaian Nominasi
+  // Data for Pencapaian Nominasi from Kertas Kerja Rakor
   const nominationData = useMemo(() => {
-    if (!bbmMonthlyData) return { nominasi: 0, realisasi: 0, pemakaian: 0 };
+    if (!bbmMonthlyData) return { nominasi: 0, penerimaan: 0, pemakaian: 0 };
 
     const startMonth = nominationStartDate
       ? nominationStartDate.substring(0, 7)
@@ -753,7 +748,7 @@ export default function Home() {
       : null;
 
     let nominasi = 0;
-    let realisasi = 0;
+    let penerimaan = 0;
     let pemakaian = 0;
 
     const filtered = bbmMonthlyData.filter((record) => {
@@ -767,11 +762,11 @@ export default function Home() {
 
     filtered.forEach((record) => {
       nominasi += record.nomination || 0;
-      realisasi += record.realization || 0;
+      penerimaan += record.receipt || 0;
       pemakaian += record.usage || 0;
     });
 
-    return { nominasi, realisasi, pemakaian };
+    return { nominasi, penerimaan, pemakaian };
   }, [bbmMonthlyData, nominationStartDate, nominationEndDate]);
 
   const { data: tbbmData } = useSites({ type: "PEMASOK", commodity: "BBM" });
@@ -791,6 +786,7 @@ export default function Home() {
     "master_product",
     "BBM",
   );
+  const { data: masterModaData } = useKertasKerjaMaster("master_moda");
 
   // Region options must come only from Data Master > Master Region BBM.
   const filterRegionOptions = useMemo(
@@ -886,12 +882,11 @@ export default function Home() {
     return masterProductData.map((p) => p.name).sort();
   }, [masterProductData]);
 
+  // Moda options must come only from Data Master > Master Moda.
   const filterModaOptions = useMemo(() => {
-    if (!bbmMonthlyData) return [];
-    return Array.from(
-      new Set(bbmMonthlyData.map((r) => r.moda).filter(Boolean) as string[]),
-    ).sort();
-  }, [bbmMonthlyData]);
+    if (!masterModaData) return [];
+    return masterModaData.map((moda) => moda.name).sort();
+  }, [masterModaData]);
 
   const filterUnitOptions = useMemo(() => {
     if (!masterUnitData || !pembangkitData) return [];
@@ -1297,12 +1292,12 @@ export default function Home() {
     return totalValue === 0;
   }, [barChartData, graphicJenisData]);
 
-  // Redirect if unauthorized
+  // Redirect to the first BBM page the user may read when Beranda is unavailable.
   useEffect(() => {
     if (!isAuthLoading && !canRead) {
-      router.push("/landingpage");
+      router.replace(fallbackRoute ?? "/landingpage");
     }
-  }, [isAuthLoading, canRead, router]);
+  }, [isAuthLoading, canRead, fallbackRoute, router]);
 
   // Reset X-Axis mode to Waktu if switching to Nasional (Grafik Tren)
   useEffect(() => {
@@ -1350,8 +1345,8 @@ export default function Home() {
           </div>
 
           {/* Section: Donut Chart & Top Performers */}
-          <div className="flex overflow-x-auto gap-4 mb-6 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-            <div className="w-[360px] min-w-[360px] md:w-[420px] md:min-w-[420px] flex-shrink-0">
+          <div className="flex max-w-full snap-x snap-mandatory overflow-x-auto gap-4 mb-6 pb-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+            <div className="w-[calc(100vw-2rem)] min-w-[calc(100vw-2rem)] sm:w-[360px] sm:min-w-[360px] md:w-[420px] md:min-w-[420px] flex-shrink-0 snap-start">
               <FuelTypeDonutChart
                 openModalFunction={open}
                 data={dataPieChart}
@@ -1362,30 +1357,32 @@ export default function Home() {
                 onStartDateChange={setDistributionStartDate}
                 onEndDateChange={setDistributionEndDate}
                 title="Volume BBM"
-                descriptionPrefix="Visualisasi volume BBM"
+                descriptionPrefix="Visualisasi volume penerimaan BBM dari Kertas Kerja Rakor"
                 tabs={["TBBM", "Pembangkit"]}
                 moda={distributionModa}
                 onModaChange={setDistributionModa}
                 modaOptions={filterModaOptions}
                 unit="KL"
+                emptyStateTitle="Belum ada data penerimaan BBM"
+                emptyStateDescription="Data penerimaan BBM dari Kertas Kerja Rakor belum tersedia untuk filter dan periode yang dipilih."
                 isLoading={isBbmMonthlyLoading}
               />
             </div>
 
-            <div className="w-[360px] min-w-[360px] md:w-[420px] md:min-w-[420px] flex-shrink-0">
+            <div className="w-[calc(100vw-2rem)] min-w-[calc(100vw-2rem)] sm:w-[360px] sm:min-w-[360px] md:w-[420px] md:min-w-[420px] flex-shrink-0 snap-start">
               <NominationAchievementChart
                 nominasi={nominationData.nominasi}
-                realisasi={nominationData.realisasi}
+                penerimaan={nominationData.penerimaan}
                 pemakaian={nominationData.pemakaian}
                 startDate={nominationStartDate}
                 endDate={nominationEndDate}
                 onStartDateChange={setNominationStartDate}
                 onEndDateChange={setNominationEndDate}
-                description={`Visualisasi persentase pencapaian nominasi terhadap realisasi penyaluran dan pemakaian BBM${nominationStartDate && nominationEndDate ? ` per tanggal ${formattedNominationPeriod}` : ""}`}
+                description={`Visualisasi persentase pencapaian nominasi terhadap penerimaan dan pemakaian BBM dari Kertas Kerja Rakor${nominationStartDate && nominationEndDate ? ` periode ${formattedNominationPeriod}` : ""}`}
               />
             </div>
 
-            <div className="w-[400px] min-w-[400px] md:w-[450px] md:min-w-[450px] flex-shrink-0">
+            <div className="w-[calc(100vw-2rem)] min-w-[calc(100vw-2rem)] sm:w-[400px] sm:min-w-[400px] md:w-[450px] md:min-w-[450px] flex-shrink-0 snap-start">
               <TopVolumeList
                 title="Top 5 Penyaluran Ke Pembangkit"
                 list={topPembangkitList}
@@ -1406,7 +1403,7 @@ export default function Home() {
               />
             </div>
 
-            <div className="w-[360px] min-w-[360px] md:w-[420px] md:min-w-[420px] flex-shrink-0">
+            <div className="w-[calc(100vw-2rem)] min-w-[calc(100vw-2rem)] sm:w-[360px] sm:min-w-[360px] md:w-[420px] md:min-w-[420px] flex-shrink-0 snap-start">
               <TopVolumeList
                 title="Top 5 Penyaluran TBBM"
                 list={topSuppliersList}
@@ -1430,14 +1427,14 @@ export default function Home() {
 
           {/* Section: Custom Bar Chart & Graphic Filter Panel */}
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-8 lg:h-[650px]">
-            <div className="lg:col-span-3 bg-white rounded-xl border border-gray-200 p-6 flex flex-col shadow-sm">
+            <div className="lg:col-span-3 min-w-0 bg-white rounded-xl border border-gray-200 p-4 sm:p-6 flex flex-col shadow-sm">
               <div className="flex-shrink-0">
-                <div className="flex items-center justify-between mb-1">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-1">
                   <h3 className="text-lg font-semibold text-gray-900">
                     Grafik BBM
                   </h3>
 
-                  <div className="flex items-center gap-3">
+                  <div className="flex max-w-full flex-wrap items-center gap-2 sm:gap-3">
                     {/* Export Buttons */}
                     <div className="flex items-center bg-gray-100 rounded-lg p-0.5">
                       <button
@@ -1459,7 +1456,7 @@ export default function Home() {
                     </div>
 
                     {/* Main Toggle Switch */}
-                    <div className="flex items-center bg-gray-100 rounded-lg p-0.5">
+                    <div className="flex max-w-full items-center overflow-x-auto bg-gray-100 rounded-lg p-0.5">
                       <button
                         onClick={() => {
                           if (
@@ -1469,7 +1466,7 @@ export default function Home() {
                             setChartMode("akumulasi");
                           }
                         }}
-                        className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all duration-200 ${
+                        className={`shrink-0 px-3 py-1.5 rounded-md text-xs font-medium transition-all duration-200 ${
                           chartMode === "akumulasi" || chartMode === "nasional"
                             ? "bg-white text-gray-900 shadow-sm"
                             : "text-gray-500 hover:text-gray-700"
@@ -1479,7 +1476,7 @@ export default function Home() {
                       </button>
                       <button
                         onClick={() => setChartMode("realisasi-moda")}
-                        className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all duration-200 ${
+                        className={`shrink-0 px-3 py-1.5 rounded-md text-xs font-medium transition-all duration-200 ${
                           chartMode === "realisasi-moda"
                             ? "bg-white text-gray-900 shadow-sm"
                             : "text-gray-500 hover:text-gray-700"
@@ -2104,7 +2101,7 @@ export default function Home() {
         onEndDateChange={setDistributionEndDate}
         title="Volume BBM"
         tabs={["TBBM", "Pembangkit"]}
-        descriptionPrefix="Visualisasi volume BBM"
+        descriptionPrefix="Visualisasi volume penerimaan BBM dari Kertas Kerja Rakor"
         unit="KL"
         moda={distributionModa}
         onModaChange={setDistributionModa}
