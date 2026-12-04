@@ -707,6 +707,48 @@ const CustomTooltip = ({
   );
 };
 
+type ReliableMuiSwitchProps = {
+  label: string;
+  checked: boolean;
+  onToggle: () => void;
+};
+
+const ReliableMuiSwitch = ({
+  label,
+  checked,
+  onToggle,
+}: ReliableMuiSwitchProps) => (
+  <div
+    role="switch"
+    tabIndex={0}
+    aria-checked={checked}
+    aria-label={label}
+    className="inline-flex cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+    onClick={onToggle}
+    onKeyDown={(event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        onToggle();
+      }
+    }}
+  >
+    <Switch
+      checked={checked}
+      tabIndex={-1}
+      inputProps={{ tabIndex: -1 }}
+      sx={{
+        pointerEvents: "none",
+        "& .MuiSwitch-switchBase.Mui-checked": {
+          color: "var(--theme-primary)",
+        },
+        "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track": {
+          backgroundColor: "var(--theme-primary)",
+        },
+      }}
+    />
+  </div>
+);
+
 export default function RealtimeChart({
   chartFlowData,
   filtersData,
@@ -801,7 +843,7 @@ export default function RealtimeChart({
   const [selectedPembangkitId, setSelectedPembangkitId] = useState<
     string | undefined
   >(undefined);
-  const [topLineActive, setTopLineActive] = useState<boolean | null>(false);
+  const [topLineActive, setTopLineActive] = useState(false);
   const [jphLineActive, setJphLineActive] = useState(false);
   const [meanLineActive, setMeanLineActive] = useState(false);
   const [selectedPoint, setSelectedPoint] = useState<SelectedPoint | null>(
@@ -1391,8 +1433,6 @@ export default function RealtimeChart({
 
   const submitNote = () => { };
 
-  if (topLineActive === null) return null;
-
   // Loading state
   if (isLoading) {
     return (
@@ -1847,6 +1887,7 @@ export default function RealtimeChart({
                 <SupplierResumeTable
                   contracts={contractData}
                   isLoading={isContractLoading}
+                  volumeYear={Number(actualEndStr.slice(0, 4))}
                 />
               </div>
               <div className=" mt-4 border-t border-gray-200 pt-6">
@@ -2291,57 +2332,27 @@ export default function RealtimeChart({
                 <div className="border border-gray-200 p-3 rounded-lg">
                   <div className="text-gray-700 flex justify-between items-center">
                     <p>Rata-rata</p>
-                    <div>
-                      <Switch
-                        checked={meanLineActive}
-                        onChange={(e) => setMeanLineActive(e.target.checked)}
-                        sx={{
-                          "& .MuiSwitch-switchBase.Mui-checked": {
-                            color: "var(--theme-primary)",
-                          },
-                          "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track":
-                          {
-                            backgroundColor: "var(--theme-primary)",
-                          },
-                        }}
-                      />
-                    </div>
+                    <ReliableMuiSwitch
+                      label="Tampilkan garis Rata-rata"
+                      checked={meanLineActive}
+                      onToggle={() => setMeanLineActive((active) => !active)}
+                    />
                   </div>
                   <div className="text-gray-700 flex justify-between items-center">
                     <p>TOP</p>
-                    <div>
-                      <Switch
-                        checked={topLineActive}
-                        onChange={(e) => setTopLineActive(e.target.checked)}
-                        sx={{
-                          "& .MuiSwitch-switchBase.Mui-checked": {
-                            color: "var(--theme-primary)",
-                          },
-                          "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track":
-                          {
-                            backgroundColor: "var(--theme-primary)",
-                          },
-                        }}
-                      />
-                    </div>
+                    <ReliableMuiSwitch
+                      label="Tampilkan garis TOP"
+                      checked={topLineActive}
+                      onToggle={() => setTopLineActive((active) => !active)}
+                    />
                   </div>
                   <div className="text-gray-700 flex justify-between items-center">
                     <p>JPH</p>
-                    <div>
-                      <Switch
-                        checked={jphLineActive}
-                        onChange={(e) => setJphLineActive(e.target.checked)}
-                        sx={{
-                          "& .MuiSwitch-switchBase.Mui-checked": {
-                            color: "var(--theme-primary)",
-                          },
-                          "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track":
-                          {
-                            backgroundColor: "var(--theme-primary)",
-                          },
-                        }}
-                      />
-                    </div>
+                    <ReliableMuiSwitch
+                      label="Tampilkan garis JPH"
+                      checked={jphLineActive}
+                      onToggle={() => setJphLineActive((active) => !active)}
+                    />
                   </div>
                 </div>
               </div>

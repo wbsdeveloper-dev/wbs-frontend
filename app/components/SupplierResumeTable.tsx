@@ -1,12 +1,16 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
-import type { Contract } from "@/hooks/service/contract-api";
+import {
+  useContractVolumes,
+  type Contract,
+} from "@/hooks/service/contract-api";
 import { usePrivilege } from "@/hooks/usePrivilege";
 
 interface SupplierResumeTableProps {
   contracts?: Contract[] | null;
   isLoading?: boolean;
+  volumeYear: number;
 }
 
 function formatDate(isoStr: string | null | undefined): string {
@@ -23,9 +27,48 @@ function formatDate(isoStr: string | null | undefined): string {
   }
 }
 
-function ContractCard({ contract, isExternal }: { contract: Contract, isExternal: boolean }) {
+function formatVolume(value: number | null | undefined, unit: string): string {
+  if (value == null || !Number.isFinite(Number(value))) return "-";
+
+  return `${Number(value).toLocaleString("id-ID", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })} ${unit}`;
+}
+
+function ContractCard({
+  contract,
+  isExternal,
+  volumeYear,
+}: {
+  contract: Contract;
+  isExternal: boolean;
+  volumeYear: number;
+}) {
+  const { data: volumes, isLoading: isVolumeLoading } = useContractVolumes(
+    contract.id,
+  );
+  const jph = volumes?.find(
+    (volume) =>
+      volume.year === volumeYear &&
+      volume.basis === "JPH" &&
+      volume.is_kepmen === false,
+  );
+  const top = volumes?.find(
+    (volume) =>
+      volume.year === volumeYear &&
+      volume.basis === "TOP" &&
+      volume.is_kepmen === false,
+  );
+  const renderContractVolume = (value: number | null | undefined) =>
+    isVolumeLoading ? (
+      <Loader2 className="animate-spin text-secondary" size={14} />
+    ) : (
+      formatVolume(value, "BBTUD")
+    );
+
   return (
-    <div className="w-full text-sm text-gray-800 grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+    <div className="grid w-full grid-cols-1 gap-x-6 gap-y-4 text-sm text-gray-800 md:grid-cols-2 md:gap-y-0">
       <div>
         <div className="grid grid-cols-1 md:grid-cols-[120px_1fr] border-b border-gray-300 mb-1 border-dashed">
           <div className="bg-white font-semibold px-2">Jenis Kontrak</div>
@@ -60,9 +103,7 @@ function ContractCard({ contract, isExternal }: { contract: Contract, isExternal
         <div className="grid grid-cols-1 md:grid-cols-[120px_1fr] border-b border-gray-300 mb-1 border-dashed">
           <div className="bg-white font-semibold px-2">Volume JPMH</div>
           <div className="bg-white px-2">
-            {contract.volume_jpmh_bbtud != null
-              ? `${contract.volume_jpmh_bbtud} BBTUD`
-              : "-"}
+            {formatVolume(contract.volume_jpmh_bbtud, "BBTUD")}
           </div>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-[120px_1fr] border-b border-gray-300 mb-1 border-dashed">
@@ -98,6 +139,20 @@ function ContractCard({ contract, isExternal }: { contract: Contract, isExternal
           <div className="bg-white px-2">{contract.status || "-"}</div>
         </div>
       </div>
+      <div className="grid grid-cols-1 gap-1 md:col-span-2 md:grid-cols-2 md:gap-6">
+        <div className="grid grid-cols-1 border-t border-dashed border-gray-300 pt-1 md:grid-cols-[120px_1fr]">
+          <div className="bg-white font-semibold px-2">JPH</div>
+          <div className="bg-white px-2 flex items-center min-h-5">
+            {renderContractVolume(jph?.value_bbtud)}
+          </div>
+        </div>
+        <div className="grid grid-cols-1 border-t border-dashed border-gray-300 pt-1 md:grid-cols-[120px_1fr]">
+          <div className="bg-white font-semibold px-2">TOP</div>
+          <div className="bg-white px-2 flex items-center min-h-5">
+            {renderContractVolume(top?.value_bbtud)}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -105,6 +160,7 @@ function ContractCard({ contract, isExternal }: { contract: Contract, isExternal
 export default function SupplierResumeTable({
   contracts,
   isLoading,
+  volumeYear,
 }: SupplierResumeTableProps) {
   const { hasPrivilege } = usePrivilege();
   const isExternal = hasPrivilege("external", "READ");
@@ -130,7 +186,7 @@ export default function SupplierResumeTable({
       className="flex gap-6 overflow-x-auto snap-x snap-mandatory scroll-smooth px-1
   [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
-      {contracts.map((contract, idx) => (
+      {contracts.map((contract) => (
         <div
           key={contract.id}
           className="min-w-[300px] w-full flex-shrink-0 snap-start"
@@ -141,7 +197,11 @@ export default function SupplierResumeTable({
             </p>
           )}
 
-          <ContractCard contract={contract} isExternal={isExternal} />
+          <ContractCard
+            contract={contract}
+            isExternal={isExternal}
+            volumeYear={volumeYear}
+          />
         </div>
       ))}
     </div>
