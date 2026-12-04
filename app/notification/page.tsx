@@ -32,10 +32,11 @@ export default function NotificationPage() {
       ? filters.endDate
       : latestAllowedDate;
 
-  // Build query params for the notification API. The newest record is capped at H-1.
+  // The gas dashboard covers both pipeline gas and LNG. The newest record is capped at H-1.
   const queryParams: NotificationParams = {
     page,
     limit: pageSize,
+    commodity: "GAS PIPA,LNG",
     ...(filters.status ? { status: filters.status } : {}),
     ...(filters.supplierName ? { supplierName: filters.supplierName } : {}),
     ...(filters.siteName ? { siteName: filters.siteName } : {}),

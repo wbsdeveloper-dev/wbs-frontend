@@ -21,10 +21,11 @@ export default function NotificationPage() {
   const [pageSize, setPageSize] = useState(10);
   const [filters, setFilters] = useState<MonitoringParams>({});
 
-  // Build query params for the notification API
+  // Keep the BBM notification page isolated from Gas Pipa and LNG records.
   const queryParams: NotificationParams = {
     page,
     limit: pageSize,
+    commodity: "BBM",
     ...(filters.status ? { status: filters.status } : {}),
     ...(filters.supplierName ? { supplierName: filters.supplierName } : {}),
     ...(filters.siteName ? { siteName: filters.siteName } : {}),
