@@ -72,10 +72,10 @@ export default function TopVolumeList({
   const hasDateFilter = !!(onStartDateChange && onEndDateChange);
 
   return (
-    <div className="bg-white rounded-xl p-1 flex flex-col pb-6 border border-gray-200 h-full">
+    <div className="bg-white rounded-xl p-1 flex min-w-0 flex-col pb-4 sm:pb-6 border border-gray-200 h-full">
       {/* Header */}
-      <div className="flex justify-between items-center pr-5">
-        <h3 className="text-lg font-semibold text-gray-900 py-4 px-6 whitespace-nowrap truncate flex-1 min-w-0">
+      <div className="flex justify-between items-center pr-3 sm:pr-5">
+        <h3 className="text-base sm:text-lg font-semibold text-gray-900 py-4 px-3 sm:px-6 truncate flex-1 min-w-0">
           {title}
         </h3>
         {hasDateFilter && (
@@ -100,8 +100,8 @@ export default function TopVolumeList({
 
       {/* Collapsible Filter */}
       {hasDateFilter && showDateFilter && (
-        <div className="mx-5 mb-3 p-3 bg-gray-50 rounded-lg border border-gray-200 animate-in slide-in-from-top-1">
-          <div className="grid grid-cols-2 gap-3 mb-3">
+        <div className="mx-3 sm:mx-5 mb-3 p-3 bg-gray-50 rounded-lg border border-gray-200 animate-in slide-in-from-top-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
             <div>
               <label className="block text-xs font-medium text-gray-500 uppercase tracking-wider mb-1.5">
                 Tanggal Awal
@@ -134,7 +134,7 @@ export default function TopVolumeList({
           </div>
 
           {(onProductChange || onModaChange) && (
-            <div className="grid grid-cols-2 gap-3 mb-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
               {onProductChange && (
                 <div>
                   <label className="block text-xs font-medium text-gray-500 uppercase tracking-wider mb-1.5">
@@ -188,9 +188,9 @@ export default function TopVolumeList({
       )}
 
       {/* List */}
-      <div className="overflow-auto flex-1 p-5 min-h-[250px]">
+      <div className="overflow-auto flex-1 p-3 sm:p-5 min-h-[250px]">
         {list.length === 0 ? (
-          <div className="flex h-full flex-col items-center justify-center text-center px-6 py-12">
+          <div className="flex h-full flex-col items-center justify-center text-center px-3 sm:px-6 py-8 sm:py-12">
             <div className="w-14 h-14 rounded-full bg-gray-100 flex items-center justify-center mb-4">
               <FileText className="w-6 h-6 text-gray-400" />
             </div>
@@ -205,19 +205,19 @@ export default function TopVolumeList({
           list.map((value, index) => (
             <div
               key={index}
-              className={`text-gray-900 flex justify-between py-1.5 ${
+              className={`text-gray-900 flex min-w-0 justify-between gap-3 py-1.5 ${
                 list.length - 1 != index ? "border-b border-gray-400" : ""
               }`}
             >
-              <div>{value.name}</div>
-              <div className="flex gap-1 font-bold">
+              <div className="min-w-0 break-words">{value.name}</div>
+              <div className="flex shrink-0 gap-1 whitespace-nowrap text-right font-bold">
                 {Number(value.volume).toLocaleString("id-ID")} {unit}
               </div>
             </div>
           ))
         )}
       </div>
-      <p className="text-xs text-gray-500 mt-auto pt-4 border-t border-gray-200 mx-6 min-h-[32px]">
+      <p className="text-xs text-gray-500 mt-auto pt-4 border-t border-gray-200 mx-3 sm:mx-6 min-h-[32px] break-words">
         {description}
       </p>
     </div>

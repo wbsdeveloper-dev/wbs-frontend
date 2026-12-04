@@ -16,7 +16,8 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "PLN Dashboard - Monitor Rekonsiliasi Real-Time",
-  description: "Monitor proses rekonsiliasi data dari WhatsApp, Email, Spreadsheet, Manual & BA Validasi",
+  description:
+    "Monitor proses rekonsiliasi data dari WhatsApp, Email, Spreadsheet, Manual & BA Validasi",
 };
 
 export default function ReconciliationMonitorLayout({
@@ -29,7 +30,7 @@ export default function ReconciliationMonitorLayout({
       className={`${redditSans.variable} ${geistMono.variable} antialiased flex h-screen bg-gray-50 overflow-x-hidden min-w-0`}
     >
       <Sidebar />
-      <main className="flex-1 overflow-auto min-w-0">
+      <main className="flex-1 overflow-auto pt-16 lg:pt-0 min-w-0">
         {children}
       </main>
     </div>

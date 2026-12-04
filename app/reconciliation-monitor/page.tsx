@@ -51,8 +51,12 @@ export default function ReconciliationMonitorPage() {
   const [endDate, setEndDate] = useState("");
   const [autoRefresh, setAutoRefresh] = useState(true);
 
-  const [selectedJob, setSelectedJob] = useState<ReconciliationJob | null>(null);
-  const [jobToDelete, setJobToDelete] = useState<ReconciliationJob | null>(null);
+  const [selectedJob, setSelectedJob] = useState<ReconciliationJob | null>(
+    null,
+  );
+  const [jobToDelete, setJobToDelete] = useState<ReconciliationJob | null>(
+    null,
+  );
   const [isDeleting, setIsDeleting] = useState(false);
 
   const [selectedJobIds, setSelectedJobIds] = useState<string[]>([]);
@@ -140,7 +144,11 @@ export default function ReconciliationMonitorPage() {
       setJobToDelete(null);
       refetch();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Gagal menghapus activity rekonsiliasi");
+      alert(
+        err instanceof Error
+          ? err.message
+          : "Gagal menghapus activity rekonsiliasi",
+      );
     } finally {
       setIsDeleting(false);
     }
@@ -156,7 +164,7 @@ export default function ReconciliationMonitorPage() {
 
   const handleToggleSelectRow = (id: string) => {
     setSelectedJobIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
   };
 
@@ -169,7 +177,11 @@ export default function ReconciliationMonitorPage() {
       setIsBulkDeleteModalOpen(false);
       refetch();
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Gagal menghapus activity rekonsiliasi terpilih");
+      alert(
+        err instanceof Error
+          ? err.message
+          : "Gagal menghapus activity rekonsiliasi terpilih",
+      );
     } finally {
       setIsBulkDeleting(false);
     }
@@ -279,27 +291,30 @@ export default function ReconciliationMonitorPage() {
   };
 
   return (
-    <div className="p-6 max-w-[1600px] mx-auto space-y-6">
+    <div className="max-w-[1600px] mx-auto space-y-4 p-4 sm:space-y-6 sm:p-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-sm text-gray-500 mb-2">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs text-gray-500 mb-2 sm:gap-2 sm:text-sm">
             <span>Dashboard</span>
             <span className="text-gray-400">/</span>
             <span>Manajemen Data</span>
             <span className="text-gray-400">/</span>
-            <span className="text-primary font-medium">Monitor Rekonsiliasi</span>
+            <span className="text-primary font-medium">
+              Monitor Rekonsiliasi
+            </span>
           </div>
-          <h1 className="text-2xl font-bold text-gray-900 tracking-tight flex items-center gap-2.5">
-            <Activity className="w-7 h-7 text-secondary animate-pulse" />
+          <h1 className="flex items-start gap-2 text-xl font-bold tracking-tight text-gray-900 sm:items-center sm:gap-2.5 sm:text-2xl">
+            <Activity className="mt-0.5 h-6 w-6 shrink-0 animate-pulse text-secondary sm:mt-0 sm:h-7 sm:w-7" />
             Monitor Proses Rekonsiliasi Real-Time
           </h1>
           <p className="text-sm text-gray-500 mt-1">
-            Pantau aktivitas pemrosesan & rekonsiliasi data dari WhatsApp, Email PLN, Spreadsheet, Manual, & Validasi BA secara *live*.
+            Pantau aktivitas pemrosesan & rekonsiliasi data dari WhatsApp, Email
+            PLN, Spreadsheet, Manual, & Validasi BA secara *live*.
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <label className="flex items-center gap-2 cursor-pointer bg-white px-3 py-2 border border-gray-200 rounded-lg text-xs font-medium text-gray-700 hover:bg-gray-50 transition-colors shadow-sm">
             <input
               type="checkbox"
@@ -517,7 +532,10 @@ export default function ReconciliationMonitorPage() {
                   <th className="px-3 py-3 w-10 text-center">
                     <input
                       type="checkbox"
-                      checked={selectedJobIds.length === items.length && items.length > 0}
+                      checked={
+                        selectedJobIds.length === items.length &&
+                        items.length > 0
+                      }
                       onChange={handleToggleSelectAll}
                       className="w-4 h-4 rounded text-secondary focus:ring-secondary cursor-pointer"
                       title="Pilih Semua di Halaman Ini"
@@ -538,14 +556,20 @@ export default function ReconciliationMonitorPage() {
             <tbody className="divide-y divide-gray-100">
               {isLoading ? (
                 <tr>
-                  <td colSpan={canDelete ? 10 : 9} className="px-4 py-12 text-center text-gray-400">
+                  <td
+                    colSpan={canDelete ? 10 : 9}
+                    className="px-4 py-12 text-center text-gray-400"
+                  >
                     <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-gray-300" />
                     Memuat data monitor rekonsiliasi...
                   </td>
                 </tr>
               ) : items.length === 0 ? (
                 <tr>
-                  <td colSpan={canDelete ? 10 : 9} className="px-4 py-12 text-center text-gray-400">
+                  <td
+                    colSpan={canDelete ? 10 : 9}
+                    className="px-4 py-12 text-center text-gray-400"
+                  >
                     <div className="flex flex-col items-center justify-center">
                       <CheckCircle2 className="w-8 h-8 text-emerald-400 mb-2" />
                       Tidak ada proses rekonsiliasi yang sesuai dengan filter.
@@ -556,8 +580,9 @@ export default function ReconciliationMonitorPage() {
                 items.map((job) => (
                   <tr
                     key={job.id}
-                    className={`hover:bg-gray-50/60 transition-colors ${selectedJobIds.includes(job.id) ? "bg-red-50/30" : ""
-                      }`}
+                    className={`hover:bg-gray-50/60 transition-colors ${
+                      selectedJobIds.includes(job.id) ? "bg-red-50/30" : ""
+                    }`}
                   >
                     {canDelete && (
                       <td className="px-3 py-3 text-center">
@@ -595,7 +620,10 @@ export default function ReconciliationMonitorPage() {
                     <td className="px-4 py-3 text-center font-mono font-semibold text-xs text-gray-700">
                       {job.attempt_count}
                     </td>
-                    <td className="px-4 py-3 max-w-xs truncate text-xs text-red-600 font-mono" title={job.last_error || ""}>
+                    <td
+                      className="px-4 py-3 max-w-xs truncate text-xs text-red-600 font-mono"
+                      title={job.last_error || ""}
+                    >
                       {job.last_error ? job.last_error : "-"}
                     </td>
                     <td className="px-4 py-3 text-center">
@@ -648,7 +676,10 @@ export default function ReconciliationMonitorPage() {
                 proses
               </span>
               <div className="flex items-center gap-1.5">
-                <label htmlFor="page-size-jobs" className="text-sm text-gray-500">
+                <label
+                  htmlFor="page-size-jobs"
+                  className="text-sm text-gray-500"
+                >
                   Baris:
                 </label>
                 <select
@@ -707,10 +738,11 @@ export default function ReconciliationMonitorPage() {
                       <button
                         key={p}
                         onClick={() => setPage(p as number)}
-                        className={`min-w-[2rem] h-8 rounded-lg text-sm font-medium transition-all duration-200 cursor-pointer ${p === page
+                        className={`min-w-[2rem] h-8 rounded-lg text-sm font-medium transition-all duration-200 cursor-pointer ${
+                          p === page
                             ? "bg-primary text-white shadow-sm"
                             : "text-gray-700 hover:bg-gray-100"
-                          }`}
+                        }`}
                       >
                         {p}
                       </button>
@@ -719,7 +751,9 @@ export default function ReconciliationMonitorPage() {
                 })()}
 
                 <button
-                  onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
+                  onClick={() =>
+                    setPage((p) => Math.min(pagination.totalPages, p + 1))
+                  }
                   disabled={page >= pagination.totalPages}
                   className="p-1.5 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                   title="Halaman Berikutnya"
@@ -735,8 +769,8 @@ export default function ReconciliationMonitorPage() {
       {/* Modal Detail Payload & Error Log */}
       {selectedJob && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full overflow-hidden border border-gray-100 flex flex-col max-h-[85vh]">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-gray-50">
+          <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full overflow-hidden border border-gray-100 flex flex-col max-h-[calc(100dvh-2rem)] sm:max-h-[85dvh]">
+            <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-gray-100 bg-gray-50">
               <div className="flex items-center gap-2">
                 <Activity className="w-5 h-5 text-secondary" />
                 <h3 className="font-bold text-gray-900 text-lg">
@@ -751,8 +785,8 @@ export default function ReconciliationMonitorPage() {
               </button>
             </div>
 
-            <div className="p-6 overflow-y-auto space-y-4 text-sm">
-              <div className="grid grid-cols-2 gap-4 bg-gray-50 p-4 rounded-lg text-xs">
+            <div className="p-4 sm:p-6 overflow-y-auto space-y-4 text-sm overscroll-contain">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 bg-gray-50 p-4 rounded-lg text-xs">
                 <div>
                   <span className="text-gray-500">ID Job:</span>
                   <p className="font-mono font-medium text-gray-800 break-all">
@@ -761,25 +795,35 @@ export default function ReconciliationMonitorPage() {
                 </div>
                 <div>
                   <span className="text-gray-500">Tipe Job:</span>
-                  <p className="font-medium text-gray-800">{selectedJob.job_type}</p>
+                  <p className="font-medium text-gray-800">
+                    {selectedJob.job_type}
+                  </p>
                 </div>
                 <div>
                   <span className="text-gray-500">Dedup Key:</span>
-                  <p className="font-mono text-gray-800 break-all">{selectedJob.dedup_key}</p>
+                  <p className="font-mono text-gray-800 break-all">
+                    {selectedJob.dedup_key}
+                  </p>
                 </div>
                 <div>
                   <span className="text-gray-500">Status:</span>
-                  <div className="mt-0.5">{getStatusBadge(selectedJob.status)}</div>
+                  <div className="mt-0.5">
+                    {getStatusBadge(selectedJob.status)}
+                  </div>
                 </div>
                 <div>
                   <span className="text-gray-500">Attempt Count:</span>
-                  <p className="font-semibold text-gray-800">{selectedJob.attempt_count}</p>
+                  <p className="font-semibold text-gray-800">
+                    {selectedJob.attempt_count}
+                  </p>
                 </div>
                 <div>
                   <span className="text-gray-500">Next Retry At:</span>
                   <p className="font-mono text-gray-800">
                     {selectedJob.next_retry_at
-                      ? new Date(selectedJob.next_retry_at).toLocaleString("id-ID")
+                      ? new Date(selectedJob.next_retry_at).toLocaleString(
+                          "id-ID",
+                        )
                       : "-"}
                   </p>
                 </div>
@@ -809,7 +853,7 @@ export default function ReconciliationMonitorPage() {
               </div>
             </div>
 
-            <div className="px-6 py-3 border-t border-gray-100 bg-gray-50 flex items-center justify-between">
+            <div className="px-4 sm:px-6 py-3 border-t border-gray-100 bg-gray-50 flex flex-wrap items-center justify-between gap-2">
               {canDelete ? (
                 <button
                   onClick={() => setJobToDelete(selectedJob)}
@@ -818,7 +862,9 @@ export default function ReconciliationMonitorPage() {
                   <Trash2 className="w-3.5 h-3.5" />
                   Hapus Activity Ini
                 </button>
-              ) : <div />}
+              ) : (
+                <div />
+              )}
               <button
                 onClick={() => setSelectedJob(null)}
                 className="px-4 py-2 text-xs font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer"
@@ -852,26 +898,34 @@ export default function ReconciliationMonitorPage() {
 
             <div className="p-6 space-y-3">
               <p className="text-sm text-gray-700">
-                Apakah Anda yakin ingin menghapus activity rekonsiliasi ini dari antrean/monitor?
+                Apakah Anda yakin ingin menghapus activity rekonsiliasi ini dari
+                antrean/monitor?
               </p>
               <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 text-xs space-y-1.5 font-mono text-gray-700">
                 <div>
-                  <span className="font-semibold text-gray-500">ID Job:</span> {jobToDelete.id}
+                  <span className="font-semibold text-gray-500">ID Job:</span>{" "}
+                  {jobToDelete.id}
                 </div>
                 <div>
-                  <span className="font-semibold text-gray-500">Pembangkit:</span> {extractSiteName(jobToDelete)}
+                  <span className="font-semibold text-gray-500">
+                    Pembangkit:
+                  </span>{" "}
+                  {extractSiteName(jobToDelete)}
                 </div>
                 <div>
-                  <span className="font-semibold text-gray-500">Status:</span> {jobToDelete.status}
+                  <span className="font-semibold text-gray-500">Status:</span>{" "}
+                  {jobToDelete.status}
                 </div>
                 {jobToDelete.last_error && (
                   <div className="text-red-600 font-sans mt-1">
-                    <span className="font-semibold">Error:</span> {jobToDelete.last_error}
+                    <span className="font-semibold">Error:</span>{" "}
+                    {jobToDelete.last_error}
                   </div>
                 )}
               </div>
               <p className="text-xs text-gray-500">
-                Tindakan ini akan menghapus data job dari database secara permanen.
+                Tindakan ini akan menghapus data job dari database secara
+                permanen.
               </p>
             </div>
 
@@ -927,10 +981,15 @@ export default function ReconciliationMonitorPage() {
 
             <div className="p-6 space-y-3">
               <p className="text-sm text-gray-700">
-                Apakah Anda yakin ingin menghapus <span className="font-bold text-red-600">{selectedJobIds.length} activity rekonsiliasi</span> yang terpilih?
+                Apakah Anda yakin ingin menghapus{" "}
+                <span className="font-bold text-red-600">
+                  {selectedJobIds.length} activity rekonsiliasi
+                </span>{" "}
+                yang terpilih?
               </p>
               <div className="bg-red-50/50 border border-red-100 rounded-lg p-3 text-xs text-red-700">
-                Tindakan ini akan menghapus semua job terpilih secara permanen dari antrean dan monitor rekonsiliasi.
+                Tindakan ini akan menghapus semua job terpilih secara permanen
+                dari antrean dan monitor rekonsiliasi.
               </div>
             </div>
 

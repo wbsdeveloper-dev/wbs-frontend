@@ -507,12 +507,12 @@ export default function InputBAValidasiModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[100] flex items-end justify-center p-2 sm:items-center sm:p-4 [padding-bottom:max(0.5rem,env(safe-area-inset-bottom))]">
       <div className="absolute inset-0 bg-black/40" onClick={handleClose} />
-      <div className="relative bg-white w-[98vw] max-w-[1600px] h-[90vh] rounded-xl shadow-lg flex flex-col z-10 overflow-hidden">
+      <div className="relative z-10 flex h-[calc(100dvh-1rem)] w-full max-w-[1600px] flex-col overflow-hidden rounded-xl bg-white shadow-lg sm:h-[90dvh] sm:w-[98vw]">
         {/* Header */}
         <div className="flex justify-between items-center p-4 md:p-6 border-b border-gray-100 flex-shrink-0">
-          <h3 className="text-xl font-bold text-gray-900">
+          <h3 className="pr-3 text-lg font-bold text-gray-900 sm:text-xl">
             Input BA & Validasi
           </h3>
           <button
@@ -552,14 +552,14 @@ export default function InputBAValidasiModal({
             </div>
           )}
 
-          <div className="flex flex-col lg:flex-row gap-8 h-full min-h-[500px]">
+          <div className="flex min-h-0 flex-col gap-5 sm:gap-8 lg:h-full lg:min-h-[500px] lg:flex-row">
             {/* Left side: PDF Preview */}
-            <div className="w-full lg:w-3/5 h-[400px] lg:h-full flex flex-col gap-4 relative">
+            <div className="relative flex h-[300px] w-full shrink-0 flex-col gap-4 sm:h-[400px] lg:h-full lg:w-3/5 lg:shrink">
               {(formData.jenisBa === "Multi Stream" ? [0, 1] : [0]).map(
                 (index) => (
                   <div
                     key={index}
-                    className="flex-1 flex flex-col border border-gray-300 rounded-lg overflow-hidden relative bg-gray-50 min-h-[300px]"
+                    className="relative flex min-h-[240px] flex-1 flex-col overflow-hidden rounded-lg border border-gray-300 bg-gray-50 sm:min-h-[300px]"
                   >
                     {/* Label for stream */}
                     {formData.jenisBa === "Multi Stream" && (
@@ -635,7 +635,7 @@ export default function InputBAValidasiModal({
             </div>
 
             {/* Right side: Form Elements */}
-            <div className="w-full lg:w-2/5 flex flex-col h-full max-h-[70vh]">
+            <div className="flex min-h-0 w-full flex-col lg:h-full lg:max-h-[70dvh] lg:w-2/5">
               {!extractedRecords ? (
                 <>
                   <div className="space-y-5 flex-1 overflow-y-auto pr-2">
@@ -1125,7 +1125,7 @@ export default function InputBAValidasiModal({
                         )}
 
                       <div
-                        className={`grid ${formData.jenisBa === "Multi Stream" ? "grid-cols-7 text-[11px]" : "grid-cols-3 text-sm"} gap-2 mb-2 px-1 sticky top-0 bg-white z-10 pb-2 border-b border-gray-100`}
+                        className={`grid ${formData.jenisBa === "Multi Stream" ? "min-w-[720px] grid-cols-7 text-[11px]" : "min-w-[420px] grid-cols-3 text-sm"} gap-2 mb-2 px-1 sticky top-0 bg-white z-10 pb-2 border-b border-gray-100`}
                       >
                         <div className="font-semibold text-gray-700 text-center">
                           Tanggal Kegiatan
@@ -1177,7 +1177,7 @@ export default function InputBAValidasiModal({
                           return (
                             <div
                               key={index}
-                              className={`grid ${formData.jenisBa === "Multi Stream" ? "grid-cols-7" : "grid-cols-3"} gap-2`}
+                              className={`grid ${formData.jenisBa === "Multi Stream" ? "min-w-[720px] grid-cols-7" : "min-w-[420px] grid-cols-3"} gap-2`}
                             >
                               <input
                                 type="text"
@@ -1298,7 +1298,7 @@ export default function InputBAValidasiModal({
                       </div>
 
                       <div
-                        className={`grid ${formData.jenisBa === "Multi Stream" ? "grid-cols-7" : "grid-cols-3"} gap-2 mt-4 pt-4 border-t border-gray-200`}
+                        className={`grid ${formData.jenisBa === "Multi Stream" ? "min-w-[720px] grid-cols-7" : "min-w-[420px] grid-cols-3"} gap-2 mt-4 pt-4 border-t border-gray-200`}
                       >
                         <div className="text-sm font-bold text-gray-700 flex items-center justify-center">
                           Total Keseluruhan

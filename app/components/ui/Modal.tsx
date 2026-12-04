@@ -45,7 +45,7 @@ export default function Modal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 flex items-center justify-center z-[1000] p-4">
+    <div className="fixed inset-0 flex items-end sm:items-center justify-center z-[1000] p-2 sm:p-4 [padding-bottom:max(0.5rem,env(safe-area-inset-bottom))]">
       {/* Backdrop */}
       <div
         className="absolute inset-0 bg-black/50 dark:bg-black/70 backdrop-blur-sm"
@@ -55,18 +55,18 @@ export default function Modal({
 
       {/* Modal content */}
       <div
-        className={`relative bg-white dark:bg-slate-900 border border-transparent dark:border-slate-700 text-gray-900 dark:text-slate-100 w-full ${maxWidth} rounded-xl shadow-lg p-4 md:p-6 z-10 max-h-[90vh] overflow-auto`}
+        className={`relative bg-white dark:bg-slate-900 border border-transparent dark:border-slate-700 text-gray-900 dark:text-slate-100 w-full ${maxWidth} rounded-xl shadow-lg p-4 md:p-6 z-10 max-h-[calc(100dvh-1rem)] sm:max-h-[90dvh] overflow-auto overscroll-contain`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={title ? "modal-title" : undefined}
       >
         {/* Header */}
         {(title || showCloseButton) && (
-          <div className="flex items-center justify-between mb-4">
+          <div className="sticky -top-4 md:-top-6 z-20 flex items-center justify-between mb-4 py-1 bg-white dark:bg-slate-900">
             {title && (
               <h2
                 id="modal-title"
-                className="text-lg font-semibold text-gray-900 dark:text-slate-100"
+                className="min-w-0 pr-3 text-base sm:text-lg font-semibold text-gray-900 dark:text-slate-100 break-words"
               >
                 {title}
               </h2>
