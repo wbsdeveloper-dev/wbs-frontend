@@ -310,6 +310,7 @@ export interface SpreadsheetSource {
   dataStartRow: number | null;
   dataEndRow: number | null;
   commodity: string | null;
+  assignedTemplateCount: number;
   createdAt: string;
   updatedAt: string;
 }
