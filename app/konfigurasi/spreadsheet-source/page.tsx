@@ -10,6 +10,7 @@ import {
   Loader2,
   FileSpreadsheet,
   AlertCircle,
+  AlertTriangle,
   ExternalLink,
   ToggleLeft,
   ToggleRight,
@@ -97,6 +98,9 @@ function GroupedSpreadsheetCard({
   const [isExpanded, setIsExpanded] = useState(true);
   const { spreadsheetId, sheets } = group;
   const activeCount = sheets.filter((s) => s.isEnabled).length;
+  const unassignedCount = sheets.filter(
+    (source) => (source.assignedTemplateCount ?? 0) === 0,
+  ).length;
 
   return (
     <Card className="hover:shadow-md transition-shadow duration-200">
@@ -122,11 +126,21 @@ function GroupedSpreadsheetCard({
                 <ExternalLink size={12} />
               </a>
             </div>
-            <p className="text-xs text-gray-500 mt-0.5">
-              {sheets.length} sheet &middot;{" "}
+            <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-gray-500 mt-0.5">
+              <span>{sheets.length} sheet</span>
+              <span>&middot;</span>
               <span className="text-green-600 font-medium">
                 {activeCount} aktif
               </span>
+              {unassignedCount > 0 && (
+                <>
+                  <span>&middot;</span>
+                  <span className="inline-flex items-center gap-1 font-medium text-amber-700">
+                    <AlertTriangle size={11} />
+                    {unassignedCount} belum di-assign
+                  </span>
+                </>
+              )}
             </p>
           </div>
         </div>
@@ -155,122 +169,145 @@ function GroupedSpreadsheetCard({
       {/* Sheet rows */}
       {isExpanded && (
         <div className="border-t border-gray-100 pt-3 space-y-2">
-          {sheets.map((source) => (
-            <div
-              key={source.id}
-              className="flex items-center gap-3 px-3 py-2.5 bg-gray-50/70 rounded-lg border border-gray-100 hover:bg-gray-100/60 transition-colors"
-            >
-              {/* Sheet info */}
-              <FileSpreadsheet size={16} className="text-secondary shrink-0" />
-              <div className="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-0.5 text-xs">
-                {/* Name */}
-                <div className="sm:col-span-2 lg:col-span-1">
-                  <p className="font-semibold text-gray-900 truncate">
-                    {source.name}
-                  </p>
-                  <span
-                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium rounded-full mt-0.5 ${
-                      source.isEnabled
-                        ? "bg-green-100 text-green-700"
-                        : "bg-gray-100 text-gray-500"
-                    }`}
-                  >
-                    <span
-                      className={`w-1 h-1 rounded-full ${
-                        source.isEnabled ? "bg-green-500" : "bg-gray-400"
-                      }`}
-                    />
-                    {source.isEnabled ? "Aktif" : "Nonaktif"}
-                  </span>
-                </div>
+          {sheets.map((source) => {
+            const isUnassigned = (source.assignedTemplateCount ?? 0) === 0;
 
-                {/* Sheet tab */}
-                <div>
-                  <span className="text-gray-400">Sheet</span>
-                  <p className="text-gray-700 font-medium truncate">
-                    {source.sheetName}
-                  </p>
-                </div>
-
-                {/* Cron */}
-                <div>
-                  <span className="text-gray-400">Jadwal</span>
-                  <p
-                    className="text-gray-700 truncate"
-                    title={source.cronSchedule || undefined}
-                  >
-                    {getCronLabel(source.cronSchedule)}
-                  </p>
-                </div>
-
-                {/* Start row */}
-                <div>
-                  <span className="text-gray-400">Mulai baris</span>
-                  <p className="text-gray-700 font-medium">
-                    {source.dataStartRow ?? 1} {source.dataEndRow ? `- ${source.dataEndRow}` : ""}
-                  </p>
-                </div>
-              </div>
-
-              {/* Per-sheet actions */}
-              {(canUpdate || canDelete) && (
-                <div className="flex items-center gap-1 shrink-0">
-                  {canUpdate && (
-                    <button
-                      onClick={() => onToggle(source)}
-                      className="p-1.5 rounded-lg hover:bg-white transition-colors"
-                      title={source.isEnabled ? "Nonaktifkan" : "Aktifkan"}
-                    >
-                      {source.isEnabled ? (
-                        <ToggleRight size={18} className="text-green-500" />
-                      ) : (
-                        <ToggleLeft size={18} className="text-gray-400" />
+            return (
+              <div
+                key={source.id}
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-lg border transition-colors ${
+                  isUnassigned
+                    ? "border-amber-300 bg-amber-50/70 hover:bg-amber-50"
+                    : "border-gray-100 bg-gray-50/70 hover:bg-gray-100/60"
+                }`}
+              >
+                {/* Sheet info */}
+                <FileSpreadsheet
+                  size={16}
+                  className="text-secondary shrink-0"
+                />
+                <div className="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-0.5 text-xs">
+                  {/* Name */}
+                  <div className="sm:col-span-2 lg:col-span-1">
+                    <p className="font-semibold text-gray-900 truncate">
+                      {source.name}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-1 mt-0.5">
+                      <span
+                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium rounded-full ${
+                          source.isEnabled
+                            ? "bg-green-100 text-green-700"
+                            : "bg-gray-100 text-gray-500"
+                        }`}
+                      >
+                        <span
+                          className={`w-1 h-1 rounded-full ${
+                            source.isEnabled ? "bg-green-500" : "bg-gray-400"
+                          }`}
+                        />
+                        {source.isEnabled ? "Aktif" : "Nonaktif"}
+                      </span>
+                      {isUnassigned && (
+                        <span
+                          className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800"
+                          title="Spreadsheet source ini belum di-assign ke template data"
+                        >
+                          <AlertTriangle size={10} />
+                          Belum di-assign ke template
+                        </span>
                       )}
-                    </button>
-                  )}
-                  {canUpdate && (
-                    <button
-                      onClick={() => onEdit(source)}
-                      className="p-1.5 rounded-lg hover:bg-white transition-colors"
-                      title="Edit"
-                    >
-                      <Pencil size={14} className="text-gray-500" />
-                    </button>
-                  )}
-                  {canDelete && (
-                    deleteConfirmId === source.id ? (
-                  <div className="flex items-center gap-1">
-                    <button
-                      onClick={() => onDelete(source.id)}
-                      className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 transition-colors"
-                      title="Konfirmasi hapus"
-                    >
-                      <Check size={14} className="text-red-600" />
-                    </button>
-                    <button
-                      onClick={() => setDeleteConfirmId(null)}
-                      className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
-                      title="Batal"
-                    >
-                      <X size={14} className="text-gray-500" />
-                    </button>
+                    </div>
                   </div>
-                ) : (
-                  <button
-                    onClick={() => setDeleteConfirmId(source.id)}
-                    className="p-1.5 rounded-lg hover:bg-red-50 transition-colors"
-                    title="Hapus"
-                  >
-                    <Trash2
-                      size={14}
-                      className="text-gray-400 hover:text-red-500"
-                    />
-                  </button>
-                ))}
+
+                  {/* Sheet tab */}
+                  <div>
+                    <span className="text-gray-400">Sheet</span>
+                    <p className="text-gray-700 font-medium truncate">
+                      {source.sheetName}
+                    </p>
+                  </div>
+
+                  {/* Cron */}
+                  <div>
+                    <span className="text-gray-400">Jadwal</span>
+                    <p
+                      className="text-gray-700 truncate"
+                      title={source.cronSchedule || undefined}
+                    >
+                      {getCronLabel(source.cronSchedule)}
+                    </p>
+                  </div>
+
+                  {/* Start row */}
+                  <div>
+                    <span className="text-gray-400">Mulai baris</span>
+                    <p className="text-gray-700 font-medium">
+                      {source.dataStartRow ?? 1}{" "}
+                      {source.dataEndRow ? `- ${source.dataEndRow}` : ""}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Per-sheet actions */}
+                {(canUpdate || canDelete) && (
+                  <div className="flex items-center gap-1 shrink-0">
+                    {canUpdate && (
+                      <button
+                        onClick={() => onToggle(source)}
+                        className="p-1.5 rounded-lg hover:bg-white transition-colors"
+                        title={source.isEnabled ? "Nonaktifkan" : "Aktifkan"}
+                      >
+                        {source.isEnabled ? (
+                          <ToggleRight size={18} className="text-green-500" />
+                        ) : (
+                          <ToggleLeft size={18} className="text-gray-400" />
+                        )}
+                      </button>
+                    )}
+                    {canUpdate && (
+                      <button
+                        onClick={() => onEdit(source)}
+                        className="p-1.5 rounded-lg hover:bg-white transition-colors"
+                        title="Edit"
+                      >
+                        <Pencil size={14} className="text-gray-500" />
+                      </button>
+                    )}
+                    {canDelete &&
+                      (deleteConfirmId === source.id ? (
+                        <div className="flex items-center gap-1">
+                          <button
+                            onClick={() => onDelete(source.id)}
+                            className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 transition-colors"
+                            title="Konfirmasi hapus"
+                          >
+                            <Check size={14} className="text-red-600" />
+                          </button>
+                          <button
+                            onClick={() => setDeleteConfirmId(null)}
+                            className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
+                            title="Batal"
+                          >
+                            <X size={14} className="text-gray-500" />
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => setDeleteConfirmId(source.id)}
+                          className="p-1.5 rounded-lg hover:bg-red-50 transition-colors"
+                          title="Hapus"
+                        >
+                          <Trash2
+                            size={14}
+                            className="text-gray-400 hover:text-red-500"
+                          />
+                        </button>
+                      ))}
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-        ))}
+            );
+          })}
         </div>
       )}
     </Card>
@@ -283,13 +320,17 @@ export default function SpreadsheetSourcePage() {
   const router = useRouter();
   const { hasPrivilege } = usePrivilege();
   const { isLoading: isAuthLoading } = useAuth();
-  
+
   const canRead = hasPrivilege("spreadsheet_source", "READ");
   const canCreate = hasPrivilege("spreadsheet_source", "CREATE");
   const canUpdate = hasPrivilege("spreadsheet_source", "UPDATE");
   const canDelete = hasPrivilege("spreadsheet_source", "DELETE");
 
-  const { data: sources = [], isLoading, isError } = useSpreadsheetSources("GAS PIPA,LNG");
+  const {
+    data: sources = [],
+    isLoading,
+    isError,
+  } = useSpreadsheetSources("GAS PIPA,LNG");
   const createMutation = useCreateSpreadsheetSource();
   const updateMutation = useUpdateSpreadsheetSource();
   const deleteMutation = useDeleteSpreadsheetSource();
@@ -310,8 +351,18 @@ export default function SpreadsheetSourcePage() {
 
   // Filter sources client-side to strictly show GAS PIPA and LNG sources
   const filteredSources = useMemo(() => {
-    return sources.filter((s) => s.commodity === "GAS PIPA" || s.commodity === "LNG");
+    return sources.filter(
+      (s) => s.commodity === "GAS PIPA" || s.commodity === "LNG",
+    );
   }, [sources]);
+
+  const unassignedSourceCount = useMemo(
+    () =>
+      filteredSources.filter(
+        (source) => (source.assignedTemplateCount ?? 0) === 0,
+      ).length,
+    [filteredSources],
+  );
 
   // Group sources by spreadsheetId
   const groups = useMemo<SpreadsheetGroup[]>(() => {
@@ -386,7 +437,8 @@ export default function SpreadsheetSourcePage() {
         sheetName: formData.sheetName,
         cronSchedule: formData.cronSchedule || undefined,
         dataStartRow: formData.dataStartRow,
-        dataEndRow: formData.dataEndRow === "" ? undefined : Number(formData.dataEndRow),
+        dataEndRow:
+          formData.dataEndRow === "" ? undefined : Number(formData.dataEndRow),
         commodity: editingSource.commodity || "GAS PIPA",
       };
       updateMutation.mutate(
@@ -409,7 +461,8 @@ export default function SpreadsheetSourcePage() {
         sheetName: formData.sheetName,
         cronSchedule: formData.cronSchedule || undefined,
         dataStartRow: formData.dataStartRow,
-        dataEndRow: formData.dataEndRow === "" ? undefined : Number(formData.dataEndRow),
+        dataEndRow:
+          formData.dataEndRow === "" ? undefined : Number(formData.dataEndRow),
         commodity: "GAS PIPA",
       };
       createMutation.mutate(payload, {
@@ -510,11 +563,19 @@ export default function SpreadsheetSourcePage() {
 
       {/* Action Bar */}
       <Card className="mb-6 animate-fadeIn" style={{ animationDelay: "100ms" }}>
-        <div className="flex items-center justify-between">
-          <p className="text-sm text-gray-500">
-            {sources.length} sumber data &middot; {groups.length} spreadsheet
-            unik
-          </p>
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-2 text-sm text-gray-500">
+            <span>
+              {filteredSources.length} sumber data &middot; {groups.length}{" "}
+              spreadsheet unik
+            </span>
+            {unassignedSourceCount > 0 && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">
+                <AlertTriangle size={13} />
+                {unassignedSourceCount} belum di-assign ke template
+              </span>
+            )}
+          </div>
           {canCreate && (
             <button
               onClick={() => openCreateModal()}
@@ -672,7 +733,8 @@ export default function SpreadsheetSourcePage() {
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                Data End Row <span className="text-gray-400 font-normal">(Opsional)</span>
+                Data End Row{" "}
+                <span className="text-gray-400 font-normal">(Opsional)</span>
               </label>
               <input
                 type="number"
@@ -681,7 +743,10 @@ export default function SpreadsheetSourcePage() {
                 onChange={(e) =>
                   setFormData({
                     ...formData,
-                    dataEndRow: e.target.value === "" ? "" : parseInt(e.target.value) || "",
+                    dataEndRow:
+                      e.target.value === ""
+                        ? ""
+                        : parseInt(e.target.value) || "",
                   })
                 }
                 className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-secondary focus:border-transparent"

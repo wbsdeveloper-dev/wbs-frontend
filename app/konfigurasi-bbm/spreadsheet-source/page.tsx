@@ -169,14 +169,16 @@ function GroupedSpreadsheetCard({
                     {source.name}
                   </p>
                   <span
-                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium rounded-full mt-0.5 ${source.isEnabled
-                      ? "bg-green-100 text-green-700"
-                      : "bg-gray-100 text-gray-500"
-                      }`}
+                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium rounded-full mt-0.5 ${
+                      source.isEnabled
+                        ? "bg-green-100 text-green-700"
+                        : "bg-gray-100 text-gray-500"
+                    }`}
                   >
                     <span
-                      className={`w-1 h-1 rounded-full ${source.isEnabled ? "bg-green-500" : "bg-gray-400"
-                        }`}
+                      className={`w-1 h-1 rounded-full ${
+                        source.isEnabled ? "bg-green-500" : "bg-gray-400"
+                      }`}
                     />
                     {source.isEnabled ? "Aktif" : "Nonaktif"}
                   </span>
@@ -205,7 +207,8 @@ function GroupedSpreadsheetCard({
                 <div>
                   <span className="text-gray-400">Mulai baris</span>
                   <p className="text-gray-700 font-medium">
-                    {source.dataStartRow ?? 1} {source.dataEndRow ? `- ${source.dataEndRow}` : ""}
+                    {source.dataStartRow ?? 1}{" "}
+                    {source.dataEndRow ? `- ${source.dataEndRow}` : ""}
                   </p>
                 </div>
               </div>
@@ -234,8 +237,8 @@ function GroupedSpreadsheetCard({
                     </button>
                   </>
                 )}
-                {canDelete && (
-                  deleteConfirmId === source.id ? (
+                {canDelete &&
+                  (deleteConfirmId === source.id ? (
                     <div className="flex items-center gap-1">
                       <button
                         onClick={() => onDelete(source.id)}
@@ -263,8 +266,7 @@ function GroupedSpreadsheetCard({
                         className="text-gray-400 hover:text-red-500"
                       />
                     </button>
-                  )
-                )}
+                  ))}
               </div>
             </div>
           ))}
@@ -286,7 +288,11 @@ export default function SpreadsheetSourcePage() {
   const canUpdate = hasPrivilege("spreadsheet_source", "UPDATE");
   const canDelete = hasPrivilege("spreadsheet_source", "DELETE");
 
-  const { data: sources = [], isLoading, isError } = useSpreadsheetSources("BBM");
+  const {
+    data: sources = [],
+    isLoading,
+    isError,
+  } = useSpreadsheetSources("BBM");
   const createMutation = useCreateSpreadsheetSource();
   const updateMutation = useUpdateSpreadsheetSource();
   const deleteMutation = useDeleteSpreadsheetSource();
@@ -383,7 +389,8 @@ export default function SpreadsheetSourcePage() {
         sheetName: formData.sheetName,
         cronSchedule: formData.cronSchedule || undefined,
         dataStartRow: formData.dataStartRow,
-        dataEndRow: formData.dataEndRow === "" ? undefined : Number(formData.dataEndRow),
+        dataEndRow:
+          formData.dataEndRow === "" ? undefined : Number(formData.dataEndRow),
         commodity: editingSource.commodity || "BBM",
       };
       updateMutation.mutate(
@@ -406,7 +413,8 @@ export default function SpreadsheetSourcePage() {
         sheetName: formData.sheetName,
         cronSchedule: formData.cronSchedule || undefined,
         dataStartRow: formData.dataStartRow,
-        dataEndRow: formData.dataEndRow === "" ? undefined : Number(formData.dataEndRow),
+        dataEndRow:
+          formData.dataEndRow === "" ? undefined : Number(formData.dataEndRow),
         commodity: "BBM",
       };
       createMutation.mutate(payload, {
@@ -467,10 +475,11 @@ export default function SpreadsheetSourcePage() {
       {/* Notification */}
       {notification && (
         <div
-          className={`fixed top-4 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-lg shadow-lg animate-slideIn ${notification.type === "success"
-            ? "bg-green-50 text-green-800 border border-green-200"
-            : "bg-red-50 text-red-800 border border-red-200"
-            }`}
+          className={`fixed top-4 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-lg shadow-lg animate-slideIn ${
+            notification.type === "success"
+              ? "bg-green-50 text-green-800 border border-green-200"
+              : "bg-red-50 text-red-800 border border-red-200"
+          }`}
         >
           {notification.type === "success" ? (
             <Check size={18} />
@@ -615,10 +624,11 @@ export default function SpreadsheetSourcePage() {
                 setFormData({ ...formData, spreadsheetUrl: e.target.value })
               }
               readOnly={!!lockedSpreadsheetId}
-              className={`w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-secondary focus:border-transparent ${lockedSpreadsheetId
-                ? "bg-gray-50 cursor-not-allowed opacity-70"
-                : ""
-                }`}
+              className={`w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-secondary focus:border-transparent ${
+                lockedSpreadsheetId
+                  ? "bg-gray-50 cursor-not-allowed opacity-70"
+                  : ""
+              }`}
               placeholder="https://docs.google.com/spreadsheets/d/.../edit"
             />
             {formData.spreadsheetUrl && (
@@ -667,7 +677,8 @@ export default function SpreadsheetSourcePage() {
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                Data End Row <span className="text-gray-400 font-normal">(Opsional)</span>
+                Data End Row{" "}
+                <span className="text-gray-400 font-normal">(Opsional)</span>
               </label>
               <input
                 type="number"
@@ -676,7 +687,10 @@ export default function SpreadsheetSourcePage() {
                 onChange={(e) =>
                   setFormData({
                     ...formData,
-                    dataEndRow: e.target.value === "" ? "" : parseInt(e.target.value) || "",
+                    dataEndRow:
+                      e.target.value === ""
+                        ? ""
+                        : parseInt(e.target.value) || "",
                   })
                 }
                 className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-secondary focus:border-transparent"
