@@ -50,6 +50,7 @@ export interface NotificationParams {
   supplierName?: string;
   siteName?: string;
   metricType?: string;
+  commodity?: string;
   isRead?: boolean;
 }
 
