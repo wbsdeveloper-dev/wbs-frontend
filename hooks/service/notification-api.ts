@@ -22,6 +22,7 @@ export interface NotificationRecord {
   supplierName: string | null;
   siteId: string;
   siteName: string;
+  commodity: string | null;
   metricType: string;
   finalValue: number | null;
   status: string;
