@@ -515,15 +515,9 @@ export default function Home() {
 
   const [topSuppliersStart, setTopSuppliersStart] = useState(initialStart);
   const [topSuppliersEnd, setTopSuppliersEnd] = useState(initialEnd);
-  const [topSuppliersProduct, setTopSuppliersProduct] = useState<string | null>(
-    null,
-  );
-  const [topSuppliersModa, setTopSuppliersModa] = useState<string | null>(null);
 
   const [topPlantsStart, setTopPlantsStart] = useState(initialStart);
   const [topPlantsEnd, setTopPlantsEnd] = useState(initialEnd);
-  const [topPlantsProduct, setTopPlantsProduct] = useState<string | null>(null);
-  const [topPlantsModa, setTopPlantsModa] = useState<string | null>(null);
 
   const formattedNominationPeriod = useMemo(() => {
     try {
@@ -544,53 +538,18 @@ export default function Home() {
   }, [nominationStartDate, nominationEndDate]);
 
   const formattedTopSuppliersPeriod = useMemo(() => {
-    try {
-      if (!topSuppliersStart || !topSuppliersEnd) return "";
-      const start = new Date(
-        topSuppliersStart + "T00:00:00",
-      ).toLocaleDateString("id-ID", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      });
-      const end = new Date(topSuppliersEnd + "T00:00:00").toLocaleDateString(
-        "id-ID",
-        {
-          day: "numeric",
-          month: "short",
-          year: "numeric",
-        },
-      );
-      return `${start} - ${end}`;
-    } catch {
-      return `${topSuppliersStart} - ${topSuppliersEnd}`;
-    }
-  }, [topSuppliersStart, topSuppliersEnd]);
+    if (!topSuppliersStart) return "";
+    return new Date(
+      `${topSuppliersStart.slice(0, 7)}-01T00:00:00`,
+    ).toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+  }, [topSuppliersStart]);
 
   const formattedTopPlantsPeriod = useMemo(() => {
-    try {
-      if (!topPlantsStart || !topPlantsEnd) return "";
-      const start = new Date(topPlantsStart + "T00:00:00").toLocaleDateString(
-        "id-ID",
-        {
-          day: "numeric",
-          month: "short",
-          year: "numeric",
-        },
-      );
-      const end = new Date(topPlantsEnd + "T00:00:00").toLocaleDateString(
-        "id-ID",
-        {
-          day: "numeric",
-          month: "short",
-          year: "numeric",
-        },
-      );
-      return `${start} - ${end}`;
-    } catch {
-      return `${topPlantsStart} - ${topPlantsEnd}`;
-    }
-  }, [topPlantsStart, topPlantsEnd]);
+    if (!topPlantsStart) return "";
+    return new Date(
+      `${topPlantsStart.slice(0, 7)}-01T00:00:00`,
+    ).toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+  }, [topPlantsStart]);
   // Filter Grafik states
   const [graphicRegion, setGraphicRegion] = useState<string[]>([]);
   const [graphicUnit, setGraphicUnit] = useState<string[]>([]);
@@ -626,8 +585,6 @@ export default function Home() {
   const { data: topTbbmData = [] } = useTopTbbm({
     startDate: topSuppliersStart,
     endDate: topSuppliersEnd,
-    product: topSuppliersProduct || undefined,
-    moda: topSuppliersModa || undefined,
   });
 
   const topSuppliersList = useMemo(() => {
@@ -641,8 +598,6 @@ export default function Home() {
   const { data: topPembangkitData = [] } = useTopPembangkit({
     startDate: topPlantsStart,
     endDate: topPlantsEnd,
-    product: topPlantsProduct || undefined,
-    moda: topPlantsModa || undefined,
   });
 
   const topPembangkitList = useMemo(() => {
@@ -1384,22 +1339,17 @@ export default function Home() {
 
             <div className="w-[calc(100vw-2rem)] min-w-[calc(100vw-2rem)] sm:w-[400px] sm:min-w-[400px] md:w-[450px] md:min-w-[450px] flex-shrink-0 snap-start">
               <TopVolumeList
-                title="Top 5 Penyaluran Ke Pembangkit"
+                title="Top 5 Penerimaan Pembangkit"
                 list={topPembangkitList}
                 unit="KL"
-                description={`List top 5 performa pembangkit BBM dengan volume tertinggi${topPlantsStart && topPlantsEnd ? ` per tanggal ${formattedTopPlantsPeriod}` : ""}`}
+                description={`List top 5 performa pembangkit BBM dengan volume tertinggi${formattedTopPlantsPeriod ? ` pada ${formattedTopPlantsPeriod}` : ""}`}
                 startDate={topPlantsStart}
                 endDate={topPlantsEnd}
                 onStartDateChange={setTopPlantsStart}
                 onEndDateChange={setTopPlantsEnd}
-                product={topPlantsProduct}
-                moda={topPlantsModa}
-                onProductChange={setTopPlantsProduct}
-                onModaChange={setTopPlantsModa}
-                productOptions={filterProductOptions}
-                modaOptions={filterModaOptions}
+                dateFilterMode="month"
                 emptyStateTitle="Belum ada data penyaluran ke pembangkit"
-                emptyStateDescription="Data penyaluran ke pembangkit belum tersedia untuk filter dan periode yang dipilih."
+                emptyStateDescription="Data penyaluran ke pembangkit belum tersedia untuk bulan yang dipilih."
               />
             </div>
 
@@ -1408,19 +1358,14 @@ export default function Home() {
                 title="Top 5 Penyaluran TBBM"
                 list={topSuppliersList}
                 unit="KL"
-                description={`List top 5 performa TBBM dengan volume tertinggi${topSuppliersStart && topSuppliersEnd ? ` per tanggal ${formattedTopSuppliersPeriod}` : ""}`}
+                description={`List top 5 performa TBBM dengan volume tertinggi${formattedTopSuppliersPeriod ? ` pada ${formattedTopSuppliersPeriod}` : ""}`}
                 startDate={topSuppliersStart}
                 endDate={topSuppliersEnd}
                 onStartDateChange={setTopSuppliersStart}
                 onEndDateChange={setTopSuppliersEnd}
-                product={topSuppliersProduct}
-                moda={topSuppliersModa}
-                onProductChange={setTopSuppliersProduct}
-                onModaChange={setTopSuppliersModa}
-                productOptions={filterProductOptions}
-                modaOptions={filterModaOptions}
+                dateFilterMode="month"
                 emptyStateTitle="Belum ada data penyaluran TBBM"
-                emptyStateDescription="Data penyaluran TBBM belum tersedia untuk filter dan periode yang dipilih."
+                emptyStateDescription="Data penyaluran TBBM belum tersedia untuk bulan yang dipilih."
               />
             </div>
           </div>

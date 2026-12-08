@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Calendar, ChevronDown, ChevronUp, FileText } from "lucide-react";
 
 interface TopVolumeItem {
@@ -13,11 +13,12 @@ interface TopVolumeListProps {
   list: TopVolumeItem[];
   unit: string;
   description: string;
-  /** Optional date range filter support */
+  /** Optional date filter support */
   startDate?: string | null;
   endDate?: string | null;
   onStartDateChange?: (value: string) => void;
   onEndDateChange?: (value: string) => void;
+  dateFilterMode?: "range" | "month";
   /** Optional product and moda filter support */
   product?: string | null;
   moda?: string | null;
@@ -39,6 +40,7 @@ export default function TopVolumeList({
   endDate,
   onStartDateChange,
   onEndDateChange,
+  dateFilterMode = "range",
   product,
   moda,
   onProductChange,
@@ -51,19 +53,36 @@ export default function TopVolumeList({
   const [showDateFilter, setShowDateFilter] = useState(false);
   const [tempStartDate, setTempStartDate] = useState(startDate);
   const [tempEndDate, setTempEndDate] = useState(endDate);
+  const [tempMonth, setTempMonth] = useState(startDate?.slice(0, 7) ?? "");
   const [tempProduct, setTempProduct] = useState(product);
   const [tempModa, setTempModa] = useState(moda);
 
-  useEffect(() => {
-    setTempStartDate(startDate);
-    setTempEndDate(endDate);
-    setTempProduct(product);
-    setTempModa(moda);
-  }, [startDate, endDate, product, moda]);
+  const handleToggleFilter = () => {
+    if (!showDateFilter) {
+      setTempStartDate(startDate);
+      setTempEndDate(endDate);
+      setTempMonth(startDate?.slice(0, 7) ?? "");
+      setTempProduct(product);
+      setTempModa(moda);
+    }
+    setShowDateFilter((current) => !current);
+  };
 
   const handleApply = () => {
-    if (onStartDateChange && tempStartDate) onStartDateChange(tempStartDate);
-    if (onEndDateChange && tempEndDate) onEndDateChange(tempEndDate);
+    if (
+      dateFilterMode === "month" &&
+      tempMonth &&
+      onStartDateChange &&
+      onEndDateChange
+    ) {
+      const [year, month] = tempMonth.split("-").map(Number);
+      const lastDay = new Date(year, month, 0).getDate();
+      onStartDateChange(`${tempMonth}-01`);
+      onEndDateChange(`${tempMonth}-${String(lastDay).padStart(2, "0")}`);
+    } else {
+      if (onStartDateChange && tempStartDate) onStartDateChange(tempStartDate);
+      if (onEndDateChange && tempEndDate) onEndDateChange(tempEndDate);
+    }
     if (onProductChange) onProductChange(tempProduct || null);
     if (onModaChange) onModaChange(tempModa || null);
     setShowDateFilter(false);
@@ -80,7 +99,7 @@ export default function TopVolumeList({
         </h3>
         {hasDateFilter && (
           <button
-            onClick={() => setShowDateFilter(!showDateFilter)}
+            onClick={handleToggleFilter}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 cursor-pointer ${
               showDateFilter
                 ? "bg-secondary/10 text-primary border border-secondary/30"
@@ -101,37 +120,54 @@ export default function TopVolumeList({
       {/* Collapsible Filter */}
       {hasDateFilter && showDateFilter && (
         <div className="mx-3 sm:mx-5 mb-3 p-3 bg-gray-50 rounded-lg border border-gray-200 animate-in slide-in-from-top-1">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
-            <div>
+          {dateFilterMode === "month" ? (
+            <div className="mb-3">
               <label className="block text-xs font-medium text-gray-500 uppercase tracking-wider mb-1.5">
-                Tanggal Awal
+                Bulan
               </label>
               <input
-                type="date"
-                value={tempStartDate ?? ""}
-                onChange={(e) => setTempStartDate(e.target.value)}
+                type="month"
+                value={tempMonth}
+                onChange={(e) => setTempMonth(e.target.value)}
                 className="w-full px-3 py-2 rounded-lg text-sm border border-gray-300
                          bg-white text-gray-700
                          focus:outline-none focus:ring-2 focus:ring-secondary/40 focus:border-secondary
                          transition-all duration-200"
               />
             </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-500 uppercase tracking-wider mb-1.5">
-                Tanggal Akhir
-              </label>
-              <input
-                type="date"
-                value={tempEndDate ?? ""}
-                min={tempStartDate ?? undefined}
-                onChange={(e) => setTempEndDate(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg text-sm border border-gray-300
-                         bg-white text-gray-700
-                         focus:outline-none focus:ring-2 focus:ring-secondary/40 focus:border-secondary
-                         transition-all duration-200"
-              />
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+              <div>
+                <label className="block text-xs font-medium text-gray-500 uppercase tracking-wider mb-1.5">
+                  Tanggal Awal
+                </label>
+                <input
+                  type="date"
+                  value={tempStartDate ?? ""}
+                  onChange={(e) => setTempStartDate(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg text-sm border border-gray-300
+                           bg-white text-gray-700
+                           focus:outline-none focus:ring-2 focus:ring-secondary/40 focus:border-secondary
+                           transition-all duration-200"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-gray-500 uppercase tracking-wider mb-1.5">
+                  Tanggal Akhir
+                </label>
+                <input
+                  type="date"
+                  value={tempEndDate ?? ""}
+                  min={tempStartDate ?? undefined}
+                  onChange={(e) => setTempEndDate(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg text-sm border border-gray-300
+                           bg-white text-gray-700
+                           focus:outline-none focus:ring-2 focus:ring-secondary/40 focus:border-secondary
+                           transition-all duration-200"
+                />
+              </div>
             </div>
-          </div>
+          )}
 
           {(onProductChange || onModaChange) && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
